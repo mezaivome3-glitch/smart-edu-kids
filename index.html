@@ -82,7 +82,7 @@
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
           <div>
-            <p id="header-sync-text" class="text-xs font-bold text-slate-500">Local Mode • 300 Grade 3 Questions Ready</p>
+            <p id="header-sync-text" class="text-xs font-bold text-slate-500">Local Mode • Grade 3 (300) + Grade 4 (200) Questions Ready</p>
           </div>
         </div>
         <div class="flex items-center gap-2 sm:gap-3">
@@ -124,7 +124,11 @@
       { id: "env", name: "Environment Related Activities", si: "පරිසරය", grade: 3, color: "from-emerald-500 to-teal-600", icon: "sprout" },
       { id: "sinhala", name: "Sinhala", si: "සිංහල", grade: 3, color: "from-rose-500 to-pink-600", icon: "book-open-text" },
       { id: "english", name: "English", si: "ඉංග්‍රීසි", grade: 3, color: "from-violet-500 to-purple-600", icon: "languages" },
-      { id: "tamil", name: "Tamil / National Second Language", si: "දෙමළ", grade: 3, color: "from-cyan-500 to-sky-600", icon: "globe" }
+      { id: "tamil", name: "Tamil / National Second Language", si: "දෙමළ", grade: 3, color: "from-cyan-500 to-sky-600", icon: "globe" },
+      { id: "g4-sinhala", name: "Grade 4 Sinhala", si: "සිංහල", grade: 4, color: "from-rose-500 to-pink-600", icon: "book-open-text" },
+      { id: "g4-math", name: "Grade 4 Mathematics", si: "ගණිතය", grade: 4, color: "from-blue-500 to-indigo-600", icon: "calculator" },
+      { id: "g4-buddhism", name: "Grade 4 Buddhism", si: "බුද්ධ ධර්මය", grade: 4, color: "from-amber-500 to-orange-600", icon: "flower-2" },
+      { id: "g4-tamil", name: "Grade 4 Tamil", si: "දෙමළ", grade: 4, color: "from-cyan-500 to-sky-600", icon: "globe" }
     ];
 
     const RAW_MATH_QUESTIONS = [
@@ -448,13 +452,248 @@
       { n: 50, t: "සතුන්, පලතුරු සහ අවට පරිසරය", q: "'சூரியன்' යන වචනයේ තේරුම කුමක්ද?", o: ["සඳ", "තරුව", "සූර්යයා", "වලාකුළ"], k: "C", e: "சூரியன் = සූර්යයා." }
     ];
 
+    // ===== GRADE 4 QUESTION BANK (200 questions: Sinhala, Mathematics, Buddhism, Tamil) =====
+    const subjectsForGrade = g => SUBJECTS.filter(s => s.grade === g);
+    const subjectGrade = name => (SUBJECTS.find(s => s.name === name) || {}).grade || 3;
+    const topicsFor = name => [...new Set(state.questions.filter(q => q.subject === name).map(q => q.topic))];
+
+    // G4-DATA-START
+    // Line format: question | A | B | C | D | correct key | explanation (optional)
+    function parseG4(text, topics, passages = [], flags = {}) {
+      return text.trim().split("\n").map(l => l.trim()).filter(Boolean).map((line, i) => {
+        const p = line.split("|").map(s => s.trim());
+        const n = i + 1;
+        const o = [p[1], p[2], p[3], p[4]];
+        const k = p[5];
+        const t = (topics.find(r => n >= r[0] && n <= r[1]) || [0, 0, "Grade 4"])[2];
+        const ps = passages.find(r => n >= r[0] && n <= r[1]);
+        return { n, t, q: p[0], o, k, e: p[6] || `නිවැරදි පිළිතුර: ${k}) ${o["ABCD".indexOf(k)]}`, p: ps ? ps[2] : undefined, flag: !!flags[n] };
+      });
+    }
+
+    const G4_SINHALA_PASSAGE = "සඳුනි හතරවන ශ්‍රේණියේ ඉගෙනුම ලබන දක්ෂ දැරියකි. ඇය උදෑසනින් අවදි වී නිවස අවට පිරිසිදු කරයි. මවට ගෙදර වැඩවලට උදව් කරයි. ඇය පාසලේදී හොඳින් ඉගෙන ගන්නා අතර මිතුරියන් සමඟ සමගියෙන් කටයුතු කරයි. ගස්වැල් ආරක්ෂා කිරීමටද ඇය කැමතිය.";
+
+    const RAW_G4_SINHALA = parseG4(`
+නිවැරදිව ලියා ඇති වචනය කුමක්ද? | ඉස්කෝලය | පාසල | පාසැල | පාසලය | B | නිවැරදි පිළිතුර: B) පාසල. ("පාසැල" යන්නත් භාවිත වන බැවින් පරිපාලක සමාලෝචනය සඳහා සලකුණු කර ඇත.)
+'කුරුල්ලා' යන වචනයේ මුල් අකුර කුමක්ද? | ර | ක | ල | ම | B
+පහත සඳහන් ඒවා අතරින් සතෙකු නොවන්නේ කුමක්ද? | අලියා | ගිරවා | අඹ | බල්ලා | C | අඹ යනු පලතුරකි, සතෙකු නොවේ.
+'මල්' යන වචනයේ ඒකවචනය කුමක්ද? | මල | මල්ලි | මල්වල | මල්ලා | A
+'පොත්' යන වචනයේ ඒකවචනය කුමක්ද? | පොත | පොත්තු | පොතේ | පොත්ක | A
+පහත සඳහන් ඒවා අතරින් පලතුරක් වන්නේ කුමක්ද? | පුටුව | අඹ | පැන්සල | මේසය | B
+'ගුරුතුමිය' යනු කවුරුන්ද? | ගොවියෙක් | ගුරුවරියක් | වෛද්‍යවරයෙක් | රියදුරෙක් | B
+පුද්ගල නාමයක් වන්නේ කුමක්ද? | ගස | පොත | නිමල් | පාසල | C
+'සූර්යයා' යන වචනයට සමාන පදයක් කුමක්ද? | සඳ | හිරු | තරුව | වලාකුළ | B
+ක්‍රියා පදයක් වන්නේ කුමක්ද? | මේසය | දුවයි | ගස | පොත | B
+'සතුට' යන වචනයට සමාන පදයක් කුමක්ද? | දුක | සන්තෝෂය | කෝපය | බිය | B
+'අඳුරු' යන වචනයේ විරුද්ධ පදය කුමක්ද? | කළු | ආලෝකමත් | රෑ | සෙවන | B
+'උස' යන වචනයේ විරුද්ධ පදය කුමක්ද? | දිග | පළල | මිටි | විශාල | C
+'වේගයෙන්' යන වචනයේ විරුද්ධ පදය කුමක්ද? | ඉක්මනින් | සෙමින් | හයියෙන් | ඉහළින් | B
+'කරුණාව' යන වචනයට සමාන පදයක් කුමක්ද? | දයාව | කෝපය | වෛරය | බිය | A
+'පිරිසිදු' යන වචනයේ විරුද්ධ පදය කුමක්ද? | ලස්සන | අපිරිසිදු | සුදු | පැහැදිලි | B
+'ආරම්භය' යන වචනයේ විරුද්ධ පදය කුමක්ද? | මුල | පටන්ගැන්ම | අවසානය | ආරම්භකය | C
+'මිතුරා' යන වචනයට සමාන පදයක් කුමක්ද? | සතුරා | යහළුවා | නායකයා | ගුරුවරයා | B
+'ධෛර්යය' යන්නට සමාන අදහසක් දෙන වචනය කුමක්ද? | බිය | දුක | නිර්භීතකම | කෝපය | C
+'කුඩා' යන වචනයේ විරුද්ධ පදය කුමක්ද? | සිහින් | විශාල | කෙටි | පහත් | B
+නිවැරදි වාක්‍යය තෝරන්න. | අපි පාසලට යමු | අපි පාසල යයි | අපි පාසලට යයි | අපි පාසල් යනවාය | A | 'අපි' සමඟ 'යමු' යන ක්‍රියාව යෙදේ.
+කුරුල්ලෝ අහසේ කුමක් කරතිද? | පීනති | පියාසර කරති | දුවති | නිදාගනිති | B
+'අම්මා ආහාර පිසුවාය' යන වාක්‍යයේ ක්‍රියා පදය කුමක්ද? | අම්මා | ආහාර | පිසුවාය | යන | C
+නාම පදයක් වන්නේ කුමක්ද? | දුවයි | ලියයි | මල | කයි | C
+ක්‍රියා පදයක් තෝරන්න. | ගස | ලියයි | පොත | පුටුව | B
+'මම දිනපතා පොත් ______' යන වාක්‍යය සම්පූර්ණ කරන්න. | කියවමි | දුවමි | කමි | නිදමි | A
+රටක නමක් වන්නේ කුමක්ද? | ගඟ | ගස | ශ්‍රී ලංකාව | පාසල | C
+අතීත කාලය දැක්වෙන වාක්‍යය කුමක්ද? | මම පාසලට යමි | මම පාසලට ගියෙමි | මම පාසලට යන්නෙමි | මම පාසලට යනවා | B
+අනාගත කාලය දැක්වෙන වාක්‍යය කුමක්ද? | මම ඊයේ ගමට ගියෙමි | මම දැන් ගමට යමි | මම හෙට ගමට යන්නෙමි | මම ගමට ගියෙමි | C
+'දරුවෝ' යන වචනයේ ඒකවචනය කුමක්ද? | දරුවා | දරුවන් | දරුවෝ | දරුවිය | A
+ප්‍රශ්නයක් අවසානයේ යොදන විරාම ලකුණ කුමක්ද? | . | , | ? | ! | C
+සාමාන්‍ය ප්‍රකාශන වාක්‍යයක අවසානයේ යොදන ලකුණ කුමක්ද? | ? | ! | . | , | C
+විස්මය හඟවන වාක්‍යයක අවසානයේ යොදන ලකුණ කුමක්ද? | . | ? | , | ! | D
+ආචාරශීලී ඉල්ලීමක් කිරීමේදී භාවිත කරන වචනය කුමක්ද? | යන්න | කරුණාකර | එපා | නවතින්න | B
+උපකාරයක් කළ අයෙකුට ස්තුති කිරීමේදී කියන්නේ කුමක්ද? | සමාවෙන්න | ආයුබෝවන් | ස්තුතියි | යන්න | C
+උදෑසන කෙනෙකු හමුවූ විට කියන සුබ පැතුම කුමක්ද? | සුබ රාත්‍රියක් | සුබ උදෑසනක් | සුබ සන්ධ්‍යාවක් | සුබ ගමන් | B
+නිවැරදිව ලියා ඇති වචනය තෝරන්න. | අද්‍යාපනය | අධ්‍යාපනය | අධ්‍යාපනයා | අද්‍යාපන | B
+'අහෝ!' යන ප්‍රකාශය අවසානයේ යෙදීමට සුදුසු ලකුණ කුමක්ද? | ? | , | ! | . | C
+ප්‍රශ්නාර්ථ වාක්‍යයක් තෝරන්න. | මම පාසලට යමි. | අද හොඳ දවසකි. | ඔබේ නම කුමක්ද? | ඔහු පොතක් කියවයි. | C
+ගෞරවයෙන් අමතන පදයක් තෝරන්න. | ඔහු | එයා | ඔබතුමා | මචං | C
+සඳුනි ඉගෙනුම ලබන්නේ කුමන ශ්‍රේණියේද? | පළමු ශ්‍රේණියේ | දෙවන ශ්‍රේණියේ | හතරවන ශ්‍රේණියේ | පස්වන ශ්‍රේණියේ | C | ඡේදයේ "හතරවන ශ්‍රේණියේ" යැයි සඳහන් වේ.
+සඳුනි උදෑසන අවදි වී කරන්නේ කුමක්ද? | රූපවාහිනිය බලයි | නිවස අවට පිරිසිදු කරයි | ක්‍රීඩා කරයි | නිදාගනියි | B | ඇය උදෑසන අවදි වී නිවස අවට පිරිසිදු කරයි.
+සඳුනි පාසලේදී මිතුරියන් සමඟ කටයුතු කරන්නේ කෙසේද? | රණ්ඩු වෙමින් | තරහින් | සමගියෙන් | තනිවම | C | ඇය මිතුරියන් සමඟ සමගියෙන් කටයුතු කරයි.
+සඳුනි ආරක්ෂා කිරීමට කැමති දේ කුමක්ද? | ගස්වැල් | කසළ | ප්ලාස්ටික් | ගල් | A | ඇය ගස්වැල් ආරක්ෂා කිරීමට කැමතිය.
+සඳුනි අවදි වන්නේ කුමන වේලාවේද? | රාත්‍රියේ | මධ්‍යම රාත්‍රියේ | උදෑසන | සවස | C | ඇය උදෑසනින් අවදි වෙයි.
+'ගඟ' යනු කුමක්ද? | ගලා යන ජල මාර්ගයකි | කන්දකි | ගසකි | නිවසකි | A
+'ළමයි' යන වචනයේ ඒකවචනය කුමක්ද? | ළමයා | ළමයින් | ළමයි | ළමයිනි | A
+පරිසරය ආරක්ෂා කිරීමට කළ යුත්තේ කුමක්ද? | කසළ හැමතැනම දැමීම | ගස් කැපීම | පරිසරය පිරිසිදුව තබාගැනීම | ජලය නාස්ති කිරීම | C
+යහපත් ශිෂ්‍යයෙකු කළ යුත්තේ කුමක්ද? | පාසල් නීති නොසලකා හැරීම | ගුරුවරුන්ට අකීකරු වීම | පාසල් නීති පිළිපැදීම | මිතුරන්ට කරදර කිරීම | C
+'අපි' යන සර්වනාමයෙන් අදහස් කරන්නේ කුමක්ද? | මම පමණි | ඔබ පමණි | අප සියලු දෙනා | ඔහු පමණි | C
+`, [[1, 20, "වචන, අකුරු සහ තේරුම්"], [21, 30, "වාක්‍ය සහ ව්‍යාකරණ"], [31, 40, "විරාම ලකුණු සහ භාෂා භාවිතය"], [41, 45, "කියවීමේ අවබෝධය"], [46, 50, "සාමාන්‍ය භාෂා දැනුම"]],
+    [[41, 45, G4_SINHALA_PASSAGE]], { 1: true });
+
+    const RAW_G4_MATH = parseG4(`
+4,582 යන සංඛ්‍යාවේ සියස්ථානයේ ඇති ඉලක්කම කුමක්ද? | 4 | 5 | 8 | 2 | B | 4,582 හි සියස්ථානයේ ඉලක්කම 5 වේ.
+3,000 + 400 + 50 + 6 යන විස්තාරිත ආකාරයට අදාළ සංඛ්‍යාව කුමක්ද? | 3,456 | 3,546 | 3,465 | 3,654 | A | 3,000 + 400 + 50 + 6 = 3,456.
+2,999 ට පසුව එන සංඛ්‍යාව කුමක්ද? | 2,998 | 3,000 | 3,001 | 2,990 | B | 2,999 + 1 = 3,000.
+පහත සංඛ්‍යා අතරින් විශාලතම සංඛ්‍යාව කුමක්ද? | 4,567 | 4,765 | 4,657 | 4,576 | B | සියස්ථානය 7 වන 4,765 විශාලතමය.
+6,432 යන සංඛ්‍යාවේ දහස්ස්ථානයේ අගය කුමක්ද? | 6 | 60 | 600 | 6,000 | D | දහස්ස්ථානයේ 6 ඇති නිසා අගය 6,000 වේ.
+5,000 ට අඩු සහ 4,990 ට වැඩි සංඛ්‍යාවක් තෝරන්න. | 4,980 | 4,995 | 5,010 | 4,900 | B | 4,990 < 4,995 < 5,000.
+7, 14, 21, 28, ___ රටාවේ ඊළඟ සංඛ්‍යාව කුමක්ද? | 30 | 32 | 35 | 36 | C | 7 බැගින් වැඩි වේ: 28 + 7 = 35.
+3,746 යන සංඛ්‍යාවේ දහයේ ස්ථානයේ ඇති ඉලක්කම කුමක්ද? | 3 | 7 | 4 | 6 | C | දහයේ ස්ථානයේ ඉලක්කම 4 වේ.
+245 + 132 = ? | 367 | 377 | 387 | 397 | B | 245 + 132 = 377.
+1,245 + 2,130 = ? | 3,275 | 3,375 | 3,475 | 3,575 | B | 1,245 + 2,130 = 3,375.
+456 + 278 = ? | 724 | 734 | 744 | 754 | B | 456 + 278 = 734.
+පිරිමි ළමුන් 125ක් සහ ගැහැණු ළමුන් 138ක් සිටිති. මුළු ළමුන් ගණන කීයද? | 253 | 263 | 273 | 283 | B | 125 + 138 = 263.
+2,345 + 1,655 = ? | 3,900 | 4,000 | 4,100 | 4,200 | B | 2,345 + 1,655 = 4,000.
+568 − 234 = ? | 324 | 334 | 344 | 354 | B | 568 − 234 = 334.
+1,000 − 475 = ? | 515 | 525 | 535 | 545 | B | 1,000 − 475 = 525.
+856 − 389 = ? | 457 | 467 | 477 | 487 | B | 856 − 389 = 467.
+පොතක පිටු 450ක් ඇත. පිටු 175ක් කියවීය. ඉතිරි පිටු ගණන කීයද? | 265 | 275 | 285 | 295 | B | 450 − 175 = 275.
+3,500 − 1,250 = ? | 2,150 | 2,250 | 2,350 | 2,450 | B | 3,500 − 1,250 = 2,250.
+8 × 7 = ? | 54 | 56 | 58 | 64 | B | 8 × 7 = 56.
+12 × 5 = ? | 50 | 55 | 60 | 65 | C | 12 × 5 = 60.
+24 × 3 = ? | 62 | 72 | 82 | 92 | B | 24 × 3 = 72.
+පෙට්ටියක පැන්සල් 12ක් ඇත. එවැනි පෙට්ටි 6ක ඇති පැන්සල් ගණන කීයද? | 62 | 72 | 82 | 92 | B | 12 × 6 = 72.
+125 × 4 = ? | 400 | 450 | 500 | 550 | C | 125 × 4 = 500.
+48 ÷ 6 = ? | 6 | 7 | 8 | 9 | C | 6 × 8 = 48, එබැවින් 48 ÷ 6 = 8.
+72 ÷ 9 = ? | 6 | 7 | 8 | 9 | C | 9 × 8 = 72, එබැවින් 72 ÷ 9 = 8.
+100 ÷ 5 = ? | 10 | 15 | 20 | 25 | C | 5 × 20 = 100, එබැවින් 100 ÷ 5 = 20.
+පැන්සල් 36ක් ළමුන් 4 දෙනෙකු අතර සමානව බෙදා දුන්නොත් එක් අයෙකුට ලැබෙන පැන්සල් ගණන කීයද? | 7 | 8 | 9 | 10 | C | 36 ÷ 4 = 9.
+84 ÷ 7 = ? | 10 | 11 | 12 | 13 | C | 7 × 12 = 84, එබැවින් 84 ÷ 7 = 12.
+1/2 යන්නෙන් අදහස් වන්නේ කුමක්ද? | කොටස් තුනෙන් එකක් | සමාන කොටස් දෙකෙන් එකක් | සමාන කොටස් හතරෙන් එකක් | සම්පූර්ණ කොටස | B | 1/2 යනු සමාන කොටස් දෙකෙන් එකකි (අඩකි).
+1/4 සහ 1/2 අතරින් විශාල භාගය කුමක්ද? | 1/4 | 1/2 | දෙකම සමානයි | තීරණය කළ නොහැක | B | 1/2 යනු 2/4 ට සමානය, එය 1/4 ට වඩා විශාලය.
+4/4 යන්නෙන් අදහස් වන්නේ කුමක්ද? | අඩක් | හතරෙන් එකක් | සම්පූර්ණය | හතරෙන් තුනක් | C | කොටස් 4න් 4ම ගත් විට සම්පූර්ණය ලැබේ.
+කේක් එකක් සමාන කොටස් 8කට කපා ඉන් කොටස් 3ක් ගත් විට ගත් කොටස දැක්වෙන්නේ කෙසේද? | 3/8 | 8/3 | 1/3 | 3/4 | A | කොටස් 8න් 3ක් = 3/8.
+රුපියල් 50ක නෝට්ටු 3ක මුළු වටිනාකම කීයද? | රු. 100 | රු. 150 | රු. 200 | රු. 250 | B | 50 × 3 = 150.
+රු. 100කින් රු. 65ක භාණ්ඩයක් මිලදී ගත් විට ඉතිරි මුදල කීයද? | රු. 25 | රු. 30 | රු. 35 | රු. 45 | C | 100 − 65 = 35.
+රු. 25 බැගින් ඇති පොත් 4ක මුළු මිල කීයද? | රු. 75 | රු. 90 | රු. 100 | රු. 125 | C | 25 × 4 = 100.
+රු. 500කින් රු. 275ක භාණ්ඩයක් මිලදී ගත් විට ඉතිරි මුදල කීයද? | රු. 215 | රු. 225 | රු. 235 | රු. 245 | B | 500 − 275 = 225.
+පැය 1කට මිනිත්තු කීයක් තිබේද? | 30 | 45 | 60 | 100 | C | පැය 1 = මිනිත්තු 60.
+මිනිත්තු 120ක් යනු පැය කීයක්ද? | පැය 1 | පැය 2 | පැය 3 | පැය 4 | B | 120 ÷ 60 = පැය 2.
+සතියකට දින කීයක් තිබේද? | 5 | 6 | 7 | 8 | C | සතියකට දින 7ක් ඇත.
+මීටර් 1කට සෙන්ටිමීටර් කීයක් තිබේද? | 10 | 50 | 100 | 1,000 | C | 1 m = 100 cm.
+කිලෝග්‍රෑම් 1කට ග්‍රෑම් කීයක් තිබේද? | 100 | 500 | 1,000 | 10,000 | C | 1 kg = 1,000 g.
+ලීටර් 1කට මිලිලීටර් කීයක් තිබේද? | 100 | 500 | 1,000 | 2,000 | C | 1 l = 1,000 ml.
+දිග සෙන්ටිමීටර් 25ක් වූ ලී කැබලි දෙකක් එකට තැබූ විට මුළු දිග කීයද? | 40 cm | 45 cm | 50 cm | 55 cm | C | 25 + 25 = 50 cm.
+පැති හතරක් සමාන වූ සහ කෝණ හතරක් සෘජු වූ හැඩය කුමක්ද? | ත්‍රිකෝණය | චතුරස්‍රය | වෘත්තය | සෘජුකෝණාස්‍රය | B | සමාන පැති හතරක් සහ සෘජු කෝණ හතරක් ඇත්තේ චතුරස්‍රයටයි.
+ත්‍රිකෝණයක පැති කීයක් තිබේද? | 2 | 3 | 4 | 5 | B | ත්‍රිකෝණයකට පැති 3ක් ඇත.
+වෘත්තයක කොන් කීයක් තිබේද? | 0 | 1 | 2 | 4 | A | වෘත්තයට කොන් නැත.
+සෘජුකෝණාස්‍රයක විරුද්ධ පැතිවල ස්වභාවය කුමක්ද? | සියල්ල වෙනස්ය | විරුද්ධ පැති සමානය | පැති තුනක් පමණක් ඇත | සියලු පැති වක්‍රය | B | සෘජුකෝණාස්‍රයක විරුද්ධ පැති සමාන වේ.
+5, 10, 15, 20, ___ රටාවේ ඊළඟ සංඛ්‍යාව කුමක්ද? | 22 | 24 | 25 | 30 | C | 5 බැගින් වැඩි වේ: 20 + 5 = 25.
+බෑගයක රතු බෝල 5ක් සහ නිල් බෝල 3ක් ඇත. මුළු බෝල ගණන කීයද? | 6 | 7 | 8 | 9 | C | 5 + 3 = 8.
+බස් රථයක මගීන් 35 දෙනෙක් සිටියහ. 12 දෙනෙක් බැස තවත් 8 දෙනෙක් නැග්ගා. දැන් මගීන් කී දෙනෙක් සිටීද? | 29 | 30 | 31 | 32 | C | 35 − 12 + 8 = 31.
+`, [[1, 8, "සංඛ්‍යා සහ ස්ථානීය අගය"], [9, 13, "එකතු කිරීම"], [14, 18, "අඩු කිරීම"], [19, 23, "ගුණ කිරීම"], [24, 28, "බෙදීම"], [29, 32, "භාග"], [33, 36, "මුදල්"], [37, 43, "මිනුම් සහ කාලය"], [44, 47, "ජ්‍යාමිතිය"], [48, 50, "රටා සහ ගැටළු"]]);
+
+    const RAW_G4_BUDDHISM = parseG4(`
+සිද්ධාර්ථ කුමාරයාගේ පියා කවුද? | සුද්ධෝදන රජතුමා | බිම්බිසාර රජතුමා | අශෝක රජතුමා | පසේනදී රජතුමා | A
+සිද්ධාර්ථ කුමාරයාගේ මව කවුද? | යශෝධරා දේවිය | මහාමායා දේවිය | ප්‍රජාපතී ගෝතමී දේවිය | විශාඛා උපාසිකාව | B
+සිද්ධාර්ථ කුමාරයා උපත ලැබුවේ කොහේද? | බරණැස | ලුම්බිණි සල් උයන | බුද්ධගයාව | කුසිනාරාව | B
+සිද්ධාර්ථ කුමාරයාගේ බිරිඳ කවුද? | විශාඛා | මහාමායා | යශෝධරා | ප්‍රජාපතී | C
+සිද්ධාර්ථ කුමාරයාගේ පුත්‍රයා කවුද? | රාහුල | ආනන්ද | නන්ද | සාරිපුත්ත | A
+සිද්ධාර්ථ කුමාරයා ගිහිගෙය හැර ගියේ කුමන අරමුණකින්ද? | රජ වීමට | ධනය සෙවීමට | සත්‍යය හා නිවන් මඟ සෙවීමට | යුද්ධ කිරීමට | C
+බුදුන් වහන්සේ බුද්ධත්වයට පත් වූයේ කොහේදීද? | ලුම්බිණියේ | බුද්ධගයාවේ | සාරනාත්හි | කුසිනාරාවේ | B
+බුදුන් වහන්සේ බුද්ධත්වයට පත් වූයේ කුමන ගසක් යටදීද? | නුග ගස | නා ගස | බෝ ගස | අඹ ගස | C
+බුදුන් වහන්සේ පළමු ධර්ම දේශනාව පැවැත්වූයේ කාටද? | පස්වග මහණුන්ට | රාහුල හිමියන්ට | ආනන්ද හිමියන්ට | සුද්ධෝදන රජතුමාට | A
+බුදුන් වහන්සේගේ පළමු ධර්ම දේශනාව හැඳින්වෙන්නේ කුමන නමින්ද? | මංගල සූත්‍රය | ධම්මචක්කප්පවත්තන සූත්‍රය | කරණීය මෙත්ත සූත්‍රය | රතන සූත්‍රය | B
+තෙරුවන්ට අයත් නොවන දෙය කුමක්ද? | බුදුන් | දහම් | සඟුන් | දෙවියන් | D | තෙරුවන් යනු බුදුන්, දහම්, සඟුන් ය.
+බුදුන් වහන්සේ යනු කවුද? | සම්මා සම්බුද්ධත්වයට පත් වූ උතුමාණන් | රජතුමා | සක්විති රජතුමා | දෙවියෙක් | A
+ධර්මය යනු කුමක්ද? | බුදුන් වහන්සේ දේශනා කළ සත්‍ය ඉගැන්වීම් | රජ අණ | ක්‍රීඩාවක් | ගීතයක් | A
+සංඝයා යනු කවුරුන්ද? | රජවරු | බුදුන් වහන්සේගේ ශ්‍රාවක භික්ෂු පිරිස | වෙළෙන්දෝ | ගොවියෝ | B
+බෞද්ධයන් තෙරුවන් සරණ යන්නේ කුමන අරමුණකින්ද? | ධනය ලබාගැනීමට පමණක් | බිය ඇති කරගැනීමට | ශ්‍රද්ධාවෙන් යහපත් මඟ අනුගමනය කිරීමට | තරග ජය ගැනීමට | C
+පන්සිල්වල පළමු සිල් පදය කුමක්ද? | සතුන් මැරීමෙන් වැළකීම | බොරු කීම | සොරකම් කිරීම | මත්පැන් පානය කිරීම | A | පළමු සිල් පදය සතුන් මැරීමෙන් වැළකීමයි.
+අන් අයගේ දේපළ අවසරයකින් තොරව නොගැනීම අයත් වන්නේ කුමන සිල් පදයටද? | පළමු සිල් පදයට | දෙවන සිල් පදයට | තුන්වන සිල් පදයට | පස්වන සිල් පදයට | B | දෙවන සිල් පදය සොරකමින් වැළකීමයි.
+බොරු කීමෙන් වැළකීම අයත් වන්නේ කුමන සිල් පදයටද? | පළමු | දෙවන | හතරවන | පස්වන | C | හතරවන සිල් පදය බොරු කීමෙන් වැළකීමයි.
+මත්පැන් හා මත්ද්‍රව්‍යවලින් වැළකීම අයත් වන්නේ කුමන සිල් පදයටද? | පළමු | තුන්වන | හතරවන | පස්වන | D | පස්වන සිල් පදය මත්පැන් හා මත්ද්‍රව්‍යවලින් වැළකීමයි.
+පන්සිල් රැකීමෙන් ඇතිවන යහපත් ප්‍රතිඵලයක් කුමක්ද? | අන් අය සමඟ ගැටුම් ඇතිවීම | යහපත් ජීවිතයක් ගත කිරීමට හැකිවීම | බොරු කීමට පුරුදු වීම | අන් අයට කරදර කිරීම | B
+බුදුන් වහන්සේට මල් පූජා කිරීමෙන් සිහිපත් කරන්නේ කුමක්ද? | මල්වල සුවඳ පමණක් | ජීවිතයේ අනිත්‍ය ස්වභාවය | ධනය | බලය | B | මල් පරවී යන්නාසේ සියල්ල අනිත්‍ය බව සිහිපත් වේ.
+පහන් පූජා කිරීමෙන් සංකේතවත් කරන්නේ කුමක්ද? | අඳුර | ප්‍රඥාවේ ආලෝකය | කෝපය | ඊර්ෂ්‍යාව | B
+බුදුන් වහන්සේට පැන් පූජා කිරීමේදී අප තුළ ඇති කරගත යුත්තේ කුමක්ද? | ශ්‍රද්ධාව හා පිරිසිදු සිත | කෝපය | අහංකාරය | ඊර්ෂ්‍යාව | A
+බුදුන් වහන්සේට වඳින විට අප තුළ තිබිය යුත්තේ කුමක්ද? | අගෞරවය | ශ්‍රද්ධාව | කෝපය | අහංකාරය | B
+බෝධි පූජාවකදී අප විසින් කළ යුත්තේ කුමක්ද? | ගස්වලට හානි කිරීම | පරිසරය අපිරිසිදු කිරීම | ශ්‍රද්ධාවෙන් හා ගෞරවයෙන් වත්පිළිවෙත් කිරීම | අන් අයට කරදර කිරීම | C
+මෛත්‍රිය යනු කුමක්ද? | අන් අයට වෛර කිරීම | සියලු සත්ත්වයන්ට හිතවත් සිතක් ඇති කිරීම | ඊර්ෂ්‍යා කිරීම | කෝප වීම | B
+කරුණාව යනු කුමක්ද? | අන් අයගේ දුක දැක අනුකම්පා කිරීම | අන් අයට හිංසා කිරීම | අන් අයව නොසලකා හැරීම | බොරු කීම | A
+දානය යනු කුමක්ද? | අන් අයගේ දේ ගැනීම | අන් අයට කැමැත්තෙන් දේවල් පිරිනැමීම | බොරු කීම | රණ්ඩු කිරීම | B
+ඉවසීම යනු කුමක්ද? | ඉක්මනින් කෝප වීම | දුෂ්කර අවස්ථාවලදී සන්සුන්ව සිටීම | අන් අයට බැණ වැදීම | අන් අය සමඟ රණ්ඩු වීම | B
+සත්‍යවාදී වීම යනු කුමක්ද? | බොරු කීම | ඇත්ත කතා කිරීම | රහස් හෙළි කිරීම | අන් අය රැවටීම | B
+දෙමාපියන්ට ගරු කිරීම කුමන ගුණධර්මයක්ද? | අකීකරුකම | ගෞරවය | ඊර්ෂ්‍යාව | අහංකාරය | B
+අසරණ පුද්ගලයෙකුට උපකාර කිරීම කුමන යහපත් ක්‍රියාවක්ද? | හිංසාව | කරුණාව | වෛරය | කෝපය | B
+අන් අයගේ ජයග්‍රහණය දැක සතුටු වීම හඳුන්වන්නේ කුමක් ලෙසද? | මුදිතාව | වෛරය | ඊර්ෂ්‍යාව | කෝපය | A | අන් අයගේ සතුටින් සතුටු වීම මුදිතාවයි.
+අන් අයගේ දුකේදී උපකාර කිරීමට සිතීම කුමන ගුණධර්මයට සම්බන්ධද? | කරුණාව | අහංකාරය | වෛරය | ඊර්ෂ්‍යාව | A
+පාසලේදී මිතුරන් සමඟ සහයෝගයෙන් කටයුතු කිරීමෙන් ඇතිවන්නේ කුමක්ද? | ගැටුම් | සමගිය | වෛරය | අසමගිය | B
+ශ්‍රී ලංකාවට බුදුදහම රැගෙන ආවේ කවුද? | මිහිඳු මහරහතන් වහන්සේ | ආනන්ද මහරහතන් වහන්සේ | සාරිපුත්ත මහරහතන් වහන්සේ | මහා කාශ්‍යප මහරහතන් වහන්සේ | A
+මිහිඳු මහරහතන් වහන්සේ ශ්‍රී ලංකාවට වැඩම කළේ කුමන රජුගේ කාලයේද? | දුටුගැමුණු රජතුමා | දේවානම්පියතිස්ස රජතුමා | පණ්ඩුකාභය රජතුමා | වළගම්බා රජතුමා | B
+මිහිඳු මහරහතන් වහන්සේ ශ්‍රී ලංකාවට වැඩම කළ ස්ථානය කුමක්ද? | මිහින්තලය | සීගිරිය | මහනුවර | ගාල්ල | A
+ශ්‍රී මහා බෝධීන් වහන්සේ ශ්‍රී ලංකාවට වැඩම කළේ කවුද? | සංඝමිත්තා මහරහතන් වහන්සේ | මහාමායා දේවිය | විශාඛා උපාසිකාව | යශෝධරා දේවිය | A
+ශ්‍රී මහා බෝධීන් වහන්සේ රෝපණය කර ඇත්තේ කොහේද? | මහනුවර | අනුරාධපුරය | පොළොන්නරුව | දඹුල්ල | B
+චෛත්‍යයක් තුළ සාමාන්‍යයෙන් තැන්පත් කර ඇත්තේ මොනවාද? | ධාතු | ආහාර | ඇඳුම් | පොත් | A
+විහාරස්ථානයක වැඩ සිටින භික්ෂූන් වහන්සේලාගේ වාසස්ථානය හඳුන්වන්නේ කෙසේද? | බෝධි මළුව | ආවාසය | චෛත්‍යය | ධර්ම ශාලාව | B
+ධර්මය ශ්‍රවණය කිරීම සඳහා භාවිත කරන ස්ථානය කුමක්ද? | ධර්ම ශාලාව | මුළුතැන්ගෙය | වෙළෙඳසල | ක්‍රීඩා පිටිය | A
+වෙසක් පොහොය දිනයේදී සිහිපත් කරන්නේ කුමක්ද? | බුදුන් වහන්සේගේ උපත, බුද්ධත්වය හා පිරිනිවන් පෑම | අලුත් අවුරුද්ද | පොසොන් උත්සවය | නත්තල් උත්සවය | A
+පොසොන් පොහොය දිනයේදී සිහිපත් කරන්නේ කුමක්ද? | ශ්‍රී ලංකාවට බුදුදහම හඳුන්වා දීම | බුදුන් වහන්සේගේ උපත | බුදුන් වහන්සේගේ පිරිනිවන් පෑම | සිද්ධාර්ථ කුමාරයාගේ විවාහය | A
+සතෙකුට හිංසා නොකිරීමෙන් අප පුරුදු කරන්නේ කුමන ගුණයද? | අහිංසාව | කෝපය | වෛරය | ඊර්ෂ්‍යාව | A
+පාසලේදී මිතුරෙකු වැරැද්දක් කළ විට අප කළ යුත්තේ කුමක්ද? | ඔහුට පහර දීම | ඔහුට හොඳින් කරුණු පැහැදිලි කිරීම | ඔහුට නින්දා කිරීම | ඔහු සමඟ රණ්ඩු වීම | B
+පරිසරය පිරිසිදුව තබාගැනීම බුදුදහමේ ඉගැන්වීම් අනුව යහපත් ක්‍රියාවක් වන්නේ ඇයි? | සියලු දෙනාගේ යහපතට හේතු වන නිසා | පරිසරය විනාශ වන නිසා | අන් අයට කරදර වන නිසා | අපිරිසිදුකම වැඩි වන නිසා | A
+බුදුදහම අනුව යහපත් වචන භාවිත කිරීමෙන් ඇතිවන්නේ කුමක්ද? | අසමගිය | රණ්ඩු | සමගිය හා සතුට | වෛරය | C
+සැබෑ බෞද්ධ දරුවෙකු වීමට අප කළ යුත්තේ කුමක්ද? | අන් අයට කරදර කිරීම | පන්සිල් රැක යහපත් ගුණධර්ම පුරුදු කිරීම | බොරු කීම | සතුන්ට හිංසා කිරීම | B
+`, [[1, 10, "බුදුන් වහන්සේගේ චරිතය"], [11, 15, "තෙරුවන් සහ සරණ"], [16, 20, "පන්සිල්"], [21, 25, "පූජා සහ වන්දනා"], [26, 35, "යහපත් ගුණධර්ම"], [36, 40, "ශ්‍රී ලංකාවේ බුදු දහම"], [41, 45, "පූජනීය ස්ථාන සහ පොහොය"], [46, 50, "දෛනික ජීවිතයේ බුදු දහම"]]);
+
+    const RAW_G4_TAMIL = parseG4(`
+දෙමළ භාෂාවේ ස්වර අකුරක් තෝරන්න. | க | அ | ச | த | B | 'அ' යනු ස්වර අකුරකි (உயிரெழுத்து).
+දෙමළ භාෂාවේ ස්වර අකුරු ගණන කීයද? | 10 | 12 | 14 | 18 | B | දෙමළ ස්වර අකුරු 12කි.
+දෙමළ භාෂාවේ மெய்யெழுத்து අකුරු ගණන කීයද? | 12 | 18 | 20 | 24 | B | දෙමළ ව්‍යංජන (மெய்) අකුරු 18කි.
+පහත අකුරු අතරින් 'ஆ' අකුර තෝරන්න. | அ | ஆ | இ | உ | B | 'ஆ' යනු දීර්ඝ ස්වර අකුරකි.
+'இ' අකුරට පසුව එන ස්වර අකුර කුමක්ද? | அ | உ | ஈ | எ | C | ස්වර අනුපිළිවෙල: அ ஆ இ ஈ, එබැවින් 'இ' ට පසුව 'ஈ' එයි.
+'க' අකුර තෝරන්න. | க | ச | த | ப | A | 'க' යනු සිංහල 'ක' ට සමාන ව්‍යංජන අකුරයි.
+පහත අකුරු අතරින් 'ம' අකුර තෝරන්න. | ந | ம | வ | ய | B | 'ம' යනු සිංහල 'ම' ට සමාන අකුරයි.
+දෙමළ භාෂාවේ ස්වර හා ව්‍යංජන එකතු වී සෑදෙන අකුරු හඳුන්වන්නේ කුමක්ද? | உயிரெழுத்து | மெய்யெழுத்து | உயிர்மெய்யெழுத்து | ஆய்த எழுத்து | C | ස්වර හා ව්‍යංජන එකතු වී හැදෙන අකුරු உயிர்மெய்யெழுத்து (ස්වරව්‍යංජන) ය.
+'அம்மா' යන්නෙහි සිංහල තේරුම කුමක්ද? | தந்தை | அம்மா | அக்கா | தம்பி | B | அம்மா = අම්මා.
+'அப்பா' යන්නෙහි තේරුම කුමක්ද? | அப்பா | அம்மா | ஆசிரியர் | நண்பன் | A | அப்பா = තාත්තා.
+'பூ' යන්නෙහි තේරුම කුමක්ද? | மரம் | பூ | இலை | பழம் | B | பூ = මල.
+'மரம்' යන්නෙහි තේරුම කුමක්ද? | கல் | மரம் | வீடு | புத்தகம் | B | மரம் = ගස.
+'நீர்' යන්නෙහි තේරුම කුමක්ද? | நெருப்பு | காற்று | நீர் | மண் | C | நீர் = වතුර.
+'புத்தகம்' යන්නෙහි තේරුම කුමක්ද? | புத்தகம் | பேனா | பென்சில் | மேசை | A | புத்தகம் = පොත.
+'பள்ளி' යන්නෙහි තේරුම කුමක්ද? | வீடு | பள்ளி | மருத்துவமனை | கோவில் | B | பள்ளி = පාසල.
+'நாய்' යන්නෙහි තේරුම කුමක්ද? | பூனை | நாய் | யானை | பறவை | B | நாய் = බල්ලා.
+'பூனை' යන්නෙහි තේරුම කුමක්ද? | பூனை | நாய் | மாடு | குதிரை | A | பூனை = බළලා.
+'சூரியன்' යන්නෙහි තේරුම කුමක්ද? | நிலா | நட்சத்திரம் | சூரியன் | மேகம் | C | சூரியன் = සූර්යයා (හිරු).
+දෙමළෙන් එක යන්න හඳුන්වන්නේ කෙසේද? | ஒன்று | இரண்டு | மூன்று | நான்கு | A | ஒன்று = එක.
+'ஐந்து' යන දෙමළ වචනයෙන් දැක්වෙන සංඛ්‍යාව කුමක්ද? | மூன்று | நான்கு | ஐந்து | ஆறு | C | ஐந்து = පහ.
+'பத்து' යන්නෙන් දැක්වෙන්නේ කුමක්ද? | ஏழு | எட்டு | ஒன்பது | பத்து | D | பத்து = දහය.
+'சிவப்பு' යන්නෙහි තේරුම කුමක්ද? | நீலம் | சிவப்பு | பச்சை | மஞ்சள் | B | சிவப்பு = රතු.
+'பச்சை' යන්නෙහි තේරුම කුමක්ද? | பச்சை | கருப்பு | வெள்ளை | சிவப்பு | A | பச்சை = කොළ.
+'வெள்ளை' යන්නෙහි තේරුම කුමක්ද? | கருப்பு | நீலம் | வெள்ளை | மஞ்சள் | C | வெள்ளை = සුදු.
+'நீலம்' යන්නෙහි තේරුම කුමක්ද? | சிவப்பு | நீலம் | பச்சை | பழுப்பு | B | நீலம் = නිල්.
+'திங்கள்' යන්නෙන් අදහස් කරන්නේ කුමන දිනයද? | திங்கள் | செவ்வாய் | புதன் | வியாழன் | A | திங்கள் = සඳුදා.
+'ஞாயிறு' යන්නෙහි තේරුම කුමක්ද? | வெள்ளி | சனி | ஞாயிறு | திங்கள் | C | ஞாயிறு = ඉරිදා.
+'வெள்ளி' යන්නෙන් අදහස් කරන්නේ කුමන දිනයද? | வியாழன் | வெள்ளி | சனி | ஞாயிறு | B | வெள்ளி = සිකුරාදා.
+'இன்று' යන්නෙහි තේරුම කුමක්ද? | நேற்று | இன்று | நாளை | முன்தினம் | B | இன்று = අද.
+'நாளை' යන්නෙහි තේරුම කුමක්ද? | இன்று | நேற்று | நாளை | முன்தினம் | C | நாளை = හෙට.
+'என் பெயர் குமார்' යන්නෙහි තේරුම කුමක්ද? | என் பெயர் குமார் | அவன் பெயர் குமார் | என் வீடு குமார் | என் பள்ளி குமார் | A | என் பெயர் குமார் = මගේ නම කුමාර්.
+'நான் மாணவன்' යන්නෙහි තේරුම කුමක්ද? | நான் ஆசிரியர் | நான் மாணவன் | நான் விவசாயி | நான் மருத்துவர் | B | நான் மாணவன் = මම ශිෂ්‍යයෙක්.
+'நன்றி' යන්නෙහි තේරුම කුමක්ද? | வணக்கம் | நன்றி | மன்னிக்கவும் | காலை வணக்கம் | B | நன்றி = ස්තුතියි.
+'வணக்கம்' යන්නෙන් අදහස් කරන්නේ කුමක්ද? | வணக்கம் | நன்றி | மன்னிக்கவும் | விடைபெறுதல் | A | வணக்கம் = ආයුබෝවන්.
+'நீ எப்படி இருக்கிறாய்?' යන්නෙහි තේරුම කුමක්ද? | உன் பெயர் என்ன? | நீ எங்கே போகிறாய்? | நீ எப்படி இருக்கிறாய்? | உன் வயது என்ன? | C | நீ எப்படி இருக்கிறாய்? = ඔබට කොහොමද?
+'எனக்கு தண்ணீர் வேண்டும்' යන්නෙහි තේරුම කුමක්ද? | எனக்கு உணவு வேண்டும் | எனக்கு தண்ணீர் வேண்டும் | எனக்கு புத்தகம் வேண்டும் | எனக்கு பேனா வேண்டும் | B | எனக்கு தண்ணீர் வேண்டும் = මට වතුර ඕනේ.
+'இது ஒரு புத்தகம்' යන්නෙහි තේරුම කුමක්ද? | இது ஒரு புத்தகம் | இது ஒரு பேனா | இது ஒரு நாற்காலி | இது ஒரு மேசை | A | இது ஒரு புத்தகம் = මෙය පොතකි.
+'அவன் ஓடுகிறான்' යන්නෙහි තේරුම කුමක්ද? | அவன் சாப்பிடுகிறான் | அவன் ஓடுகிறான் | அவன் தூங்குகிறான் | அவன் எழுதுகிறான் | B | அவன் ஓடுகிறான் = ඔහු දුවයි.
+'கண்' යන්නෙහි තේරුම කුමක්ද? | காது | கண் | மூக்கு | கை | B | கண் = ඇස.
+'கை' යන්නෙහි තේරුම කුමක්ද? | கால் | தலை | கை | காது | C | கை = අත.
+'கால்' යන්නෙහි තේරුම කුමක්ද? | கால் | கை | கண் | மூக்கு | A | கால் = පය.
+'யானை' යන්නෙහි තේරුම කුමක්ද? | சிங்கம் | யானை | குரங்கு | மாடு | B | யானை = අලියා.
+'பறவை' යන්නෙහි තේරුම කුමක්ද? | மீன் | பறவை | நாய் | பூனை | B | பறவை = කුරුල්ලා.
+'காலை வணக்கம்' යන්නෙහි තේරුම කුමක්ද? | காலை வணக்கம் | இரவு வணக்கம் | மாலை வணக்கம் | பயணம் சிறக்க | A | காலை வணக்கம் = සුබ උදෑසනක්.
+'மன்னிக்கவும்' යන්නෙහි තේරුම කුමක්ද? | நன்றி | மன்னிக்கவும் | வணக்கம் | காலை வணக்கம் | B | மன்னிக்கவும் = සමාවෙන්න.
+'வீடு' යන්නෙහි තේරුම කුමක්ද? | பள்ளி | வீடு | மருத்துவமனை | கடை | B | வீடு = ගෙදර.
+'ஆசிரியர்' යන්නෙහි තේරුම කුමක්ද? | மருத்துவர் | ஆசிரியர் | விவசாயி | காவலர் | B | ஆசிரியர் = ගුරුවරයා.
+'மாணவி' යන්නෙන් අදහස් කරන්නේ කවුද? | மாணவி | ஆசிரியர் | தாய் | சகோதரி | A | மாணவி = ශිෂ්‍යාව.
+'கதவு' යන්නෙහි තේරුම කුමක්ද? | ஜன்னல் | கதவு | சுவர் | கூரை | B | கதவு = දොර.
+'நல்ல பழக்கம்' යන්නෙහි තේරුම කුමක්ද? | கெட்ட பழக்கம் | நல்ல பழக்கம் | விளையாட்டு | பாடம் | B | நல்ல பழக்கம் = හොඳ පුරුද්ද.
+`, [[1, 8, "දෙමළ අකුරු"], [9, 18, "වචන සහ සිංහල තේරුම්"], [19, 25, "අංක සහ වර්ණ"], [26, 30, "දින සහ කාලය"], [31, 38, "වාක්‍ය සහ ආචාරශීලී කතාව"], [39, 50, "ශරීරාංග, සතුන් සහ දෛනික වචන"]]);
+    // G4-DATA-END
+
     function buildQuestionBank() {
       const bank = [];
-      const mapRaw = (arr, prefix, subject, lang = "si") => {
+      const mapRaw = (arr, prefix, subject, lang = "si", grade = 3) => {
         arr.forEach(item => {
           bank.push({
             id: `${prefix}-${String(item.n).padStart(3, "0")}`,
-            grade: 3, subject, topic: item.t, passage: item.p || null,
+            grade, subject, topic: item.t, passage: item.p || null,
             question: item.q,
             options: { A: item.o[0], B: item.o[1], C: item.o[2], D: item.o[3] },
             correctAnswer: item.k, explanation: item.e, difficulty: "Easy",
@@ -468,6 +707,10 @@
       mapRaw(RAW_SINHALA_QUESTIONS, "G3-SIN", "Sinhala", "si");
       mapRaw(RAW_ENGLISH_QUESTIONS, "G3-ENG", "English", "si-en");
       mapRaw(RAW_TAMIL_QUESTIONS, "G3-TAM", "Tamil / National Second Language", "si-ta");
+      mapRaw(RAW_G4_SINHALA, "G4-SIN", "Grade 4 Sinhala", "si", 4);
+      mapRaw(RAW_G4_MATH, "G4-MAT", "Grade 4 Mathematics", "si", 4);
+      mapRaw(RAW_G4_BUDDHISM, "G4-BUD", "Grade 4 Buddhism", "si", 4);
+      mapRaw(RAW_G4_TAMIL, "G4-TAM", "Grade 4 Tamil", "si-ta", 4);
       return bank;
     }
 
@@ -475,6 +718,7 @@
       currentPage: "home",
       selectedGrade: 3,
       selectedSubject: "Mathematics",
+      selectedTopic: "",
       questions: buildQuestionBank(),
       firebaseReady: false,
       userId: null,
@@ -595,9 +839,9 @@
         if (!qSnap.empty) {
           const overrides = new Map();
           qSnap.forEach(d => overrides.set(d.id, d.data()));
-          state.questions = state.questions.map(q => overrides.has(q.id) ? { ...q, ...overrides.get(q.id) } : q);
+          state.questions = state.questions.map(q => overrides.has(q.id) ? { ...q, ...overrides.get(q.id) } : q).filter(q => !q.deleted);
           overrides.forEach((val, id) => {
-            if (!state.questions.some(q => q.id === id)) state.questions.push(val);
+            if (!val.deleted && !state.questions.some(q => q.id === id)) state.questions.push(val);
           });
         }
       } catch (_) {}
@@ -617,7 +861,7 @@
       const rid = `${state.userId}-${Date.now()}`;
       try {
         await setDoc(doc(db, "artifacts", appIdGlobal, "public", "data", "quiz_results", rid), {
-          id: rid, ownerUid: state.userId, student: state.profile.name, grade: state.profile.grade,
+          id: rid, ownerUid: state.userId, student: state.profile.name, grade: subjectGrade(r.subject),
           subject: r.subject, total: r.total, correct: r.correct, percentage: r.percentage,
           wrongIds: r.wrongIds, createdAt: new Date().toISOString()
         });
@@ -677,12 +921,15 @@
             const d = snap.data();
             state.profile = { ...state.profile, ...(d.profile || {}) };
             state.quizHistory = d.quizHistory || [];
+            state.selectedGrade = Number(state.profile.grade) === 4 ? 4 : 3;
+            const firstSubj = subjectsForGrade(state.selectedGrade)[0];
+            if (firstSubj) state.selectedSubject = firstSubj.name;
           }
           await loadCloudQuestionsAndLogs();
           await loadOrders();
         }
         document.getElementById("sync-status").textContent = "Cloud";
-        document.getElementById("header-sync-text").textContent = "Cloud Sync Active • 300 Grade 3 Questions Ready";
+        document.getElementById("header-sync-text").textContent = "Cloud Sync Active • Grade 3 (300) + Grade 4 (200) Questions Ready";
       } catch (e) {
         state.firebaseReady = false;
       }
@@ -723,14 +970,22 @@
       `).join("");
     }
 
+    function renderGradeToggle() {
+      return `
+        <div class="flex gap-2 bg-white rounded-2xl p-1.5 border border-slate-100 shadow-sm w-fit">
+          ${[3, 4].map(g => `<button onclick="app.setGrade(${g})" class="px-5 py-2 rounded-xl text-sm font-bold transition ${state.selectedGrade === g ? "bg-indigo-600 text-white shadow" : "text-slate-600 hover:bg-indigo-50"}">Grade ${g}</button>`).join("")}
+        </div>
+      `;
+    }
+
     function renderHome() {
       return `
         <div class="space-y-6">
           <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-3xl p-6 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="space-y-3 max-w-xl">
-              <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold">Sri Lankan Primary Curriculum • Grade 3</span>
+              <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold">Sri Lankan Primary Curriculum • Grade 3 &amp; Grade 4</span>
               <h2 class="font-display text-3xl sm:text-4xl font-bold leading-tight">Welcome to SMART EDU KIDS!</h2>
-              <p class="text-white/90 text-sm sm:text-base">Learn Mathematics, Buddhism, Environment, Sinhala, English, and Tamil with 300 real curriculum questions, fun games, and a bilingual AI Teacher.</p>
+              <p class="text-white/90 text-sm sm:text-base">Learn Mathematics, Buddhism, Environment, Sinhala, English, and Tamil with 500 curriculum questions for Grade 3 and Grade 4, fun games, and a bilingual AI Teacher.</p>
               <div class="flex flex-wrap gap-3 pt-2">
                 <button onclick="app.navigate('subjects')" class="px-5 py-2.5 rounded-2xl bg-white text-indigo-700 font-bold text-sm shadow-md hover:bg-indigo-50">Start Quiz</button>
                 <button onclick="app.navigate('games')" class="px-5 py-2.5 rounded-2xl bg-amber-400 text-slate-900 font-bold text-sm shadow-md hover:bg-amber-300">Play Games</button>
@@ -739,19 +994,28 @@
             <div class="text-7xl mascot-float select-none">🦉</div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            ${SUBJECTS.map(s => {
+          ${renderGradeToggle()}
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${subjectsForGrade(state.selectedGrade).map(s => {
               const count = state.questions.filter(q => q.subject === s.name).length;
               return `
-                <button onclick="app.selectSubjectAndGo('${s.name}')" class="card-pop text-left bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex items-center gap-4">
-                  <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${s.color} text-white flex items-center justify-center shrink-0 shadow-md">
-                    <i data-lucide="${s.icon}" class="w-7 h-7"></i>
+                <div class="card-pop bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-4">
+                  <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${s.color} text-white flex items-center justify-center shrink-0 shadow-md">
+                      <i data-lucide="${s.icon}" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                      <h3 class="font-display font-bold text-slate-800">${s.name}</h3>
+                      <p class="text-xs font-sinhala text-slate-500">${s.si} • ප්‍රශ්න ${count}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 class="font-display font-bold text-slate-800">${s.name}</h3>
-                    <p class="text-xs font-sinhala text-slate-500">${s.si} • ${count} Questions</p>
+                  <div class="grid grid-cols-2 gap-2 font-sinhala">
+                    <button onclick="app.quickStart('${s.name}','learn')" class="py-2 px-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">🚀 ඉගෙනීම ආරම්භ කරන්න</button>
+                    <button onclick="app.quickStart('${s.name}','lesson')" class="py-2 px-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100">📚 පාඩම් අනුව පුහුණුව</button>
+                    <button onclick="app.quickStart('${s.name}','all')" class="py-2 px-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold hover:bg-amber-100">📝 ප්‍රශ්න ${count}ම කරන්න</button>
+                    <button onclick="app.quickStart('${s.name}','retry')" class="py-2 px-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">🔁 නැවත පුහුණු වන්න</button>
                   </div>
-                </button>
+                </div>
               `;
             }).join("")}
           </div>
@@ -772,9 +1036,12 @@
           </div>
 
           <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
-            <h3 class="font-display text-xl font-bold">Subject Progress</h3>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="font-display text-xl font-bold">Subject Progress • Grade ${state.selectedGrade}</h3>
+              ${renderGradeToggle()}
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${SUBJECTS.map(s => {
+              ${subjectsForGrade(state.selectedGrade).map(s => {
                 const sp = p.subjectProgress[s.name] || { answered: 0, correct: 0 };
                 const total = state.questions.filter(q => q.subject === s.name).length || 50;
                 const pct = Math.min(100, Math.round((sp.answered / total) * 100));
@@ -799,12 +1066,15 @@
     function renderSubjects() {
       return `
         <div class="max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm space-y-5">
-          <h2 class="font-display text-2xl font-bold">Start a Grade 3 Quiz</h2>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-display text-2xl font-bold">Start a Grade ${state.selectedGrade} Quiz</h2>
+            ${renderGradeToggle()}
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Subject</label>
-              <select id="quiz-subject" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm font-bold">
-                ${SUBJECTS.map(s => `<option value="${s.name}" ${state.selectedSubject === s.name ? "selected" : ""}>${s.name} – ${s.si}</option>`).join("")}
+              <select id="quiz-subject" onchange="app.changeQuizSubject(this.value)" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm font-bold">
+                ${subjectsForGrade(state.selectedGrade).map(s => `<option value="${s.name}" ${state.selectedSubject === s.name ? "selected" : ""}>${s.name} – ${s.si}</option>`).join("")}
               </select>
             </div>
             <div>
@@ -815,6 +1085,13 @@
                 <option value="50">50 Questions</option>
               </select>
             </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">Lesson / Topic (පාඩම අනුව)</label>
+            <select id="quiz-topic" onchange="app.setTopic(this.value)" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm font-bold font-sinhala">
+              <option value="">සියලු පාඩම් (All lessons)</option>
+              ${topicsFor(state.selectedSubject).map(t => `<option value="${t}" ${state.selectedTopic === t ? "selected" : ""}>${t}</option>`).join("")}
+            </select>
           </div>
           <div class="flex flex-wrap gap-3 pt-2">
             <button onclick="app.startQuiz('practice')" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-bold shadow-md hover:bg-indigo-700">Practice Quiz</button>
@@ -833,7 +1110,7 @@
         <div class="max-w-3xl mx-auto space-y-4">
           <div class="flex items-center justify-between text-xs font-bold text-slate-500">
             <span>${qz.subject} • Question ${qz.index + 1} / ${qz.questions.length}</span>
-            <button onclick="app.navigate('subjects')" class="text-rose-600 hover:underline">Exit Quiz</button>
+            <span class="flex gap-4">${qz.index > 0 ? '<button onclick="app.prevQuestion()" class="text-indigo-600 hover:underline">← Previous</button>' : ""}<button onclick="app.navigate('subjects')" class="text-rose-600 hover:underline">Exit Quiz</button></span>
           </div>
           <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden">
             <div class="h-full bg-indigo-600 rounded-full transition-all" style="width:${((qz.index + 1) / qz.questions.length) * 100}%"></div>
@@ -1004,8 +1281,8 @@
           </div>
           <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-3">
             <h3 class="font-display text-lg font-bold">Recent Quiz History</h3>
-            ${state.quizHistory.length ? state.quizHistory.map(h => `
-              <div class="p-3 rounded-2xl bg-slate-50 flex justify-between text-sm font-bold">
+            ${state.quizHistory.length ? state.quizHistory.map((h, hi) => `
+              <div onclick="app.viewHistory(${hi})" class="cursor-pointer hover:bg-indigo-50 p-3 rounded-2xl bg-slate-50 flex justify-between text-sm font-bold">
                 <span>${h.subject} (${h.date})</span>
                 <span class="text-indigo-700">${h.correct}/${h.total} (${h.percentage}%)</span>
               </div>
@@ -1102,7 +1379,7 @@
         <div class="space-y-6">
           <div class="bg-white rounded-3xl p-6 border border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-display text-2xl font-bold">Admin Portal • ${state.questions.length} Questions</h2>
+              <h2 class="font-display text-2xl font-bold">Admin Portal • ${state.questions.length} Questions <span class="text-sm font-bold text-slate-500">(Grade 3: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 3).length} • Grade 4: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 4).length})</span></h2>
               <p class="text-xs text-slate-500">Signed in as: <strong>${state.adminUser?.email || "Authenticated Admin"}</strong></p>
             </div>
             <div class="flex gap-2">
@@ -1123,7 +1400,7 @@
               <div class="flex flex-wrap gap-2">
                 <select onchange="app.setAdminFilter(this.value)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold">
                   <option value="ALL" ${state.adminFilterSubject==="ALL"?"selected":""}>All Subjects</option>
-                  ${SUBJECTS.map(s => `<option value="${s.name}" ${state.adminFilterSubject===s.name?"selected":""}>${s.name}</option>`).join("")}
+                  ${[3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.adminFilterSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
                 </select>
                 <input oninput="app.setAdminSearch(this.value)" value="${state.adminSearch}" placeholder="Search ID or question..." class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
               </div>
@@ -1147,7 +1424,7 @@
               <div class="flex gap-2">
                 <select onchange="app.setResultsSubject(this.value)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold">
                   <option value="ALL" ${state.resultsSubject==="ALL"?"selected":""}>All Subjects</option>
-                  ${SUBJECTS.map(s => `<option value="${s.name}" ${state.resultsSubject===s.name?"selected":""}>${s.name}</option>`).join("")}
+                  ${[3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.resultsSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
                 </select>
                 <button onclick="app.refreshQuizResults()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Refresh</button>
                 <button onclick="app.exportQuizResultsCSV()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Export CSV</button>
@@ -1224,16 +1501,43 @@
         if (open) sb.classList.remove("-translate-x-full");
         else sb.classList.add("-translate-x-full");
       },
-      selectSubjectAndGo(subject) { state.selectedSubject = subject; this.navigate("subjects"); },
-      startQuiz(mode) {
-        const subject = document.getElementById("quiz-subject")?.value || state.selectedSubject;
-        const size = parseInt(document.getElementById("quiz-size")?.value || "20", 10);
-        let pool = state.questions.filter(q => q.subject === subject);
+      selectSubjectAndGo(subject) { state.selectedSubject = subject; state.selectedGrade = subjectGrade(subject); state.selectedTopic = ""; this.navigate("subjects"); },
+      setGrade(g) {
+        state.selectedGrade = parseInt(g, 10);
+        const list = subjectsForGrade(state.selectedGrade);
+        if (list.length && !list.some(s => s.name === state.selectedSubject)) state.selectedSubject = list[0].name;
+        state.selectedTopic = "";
+        renderCurrentPage();
+      },
+      changeQuizSubject(v) { state.selectedSubject = v; state.selectedTopic = ""; renderCurrentPage(); },
+      setTopic(v) { state.selectedTopic = v; },
+      quickStart(subject, kind) {
+        state.selectedSubject = subject; state.selectedGrade = subjectGrade(subject); state.selectedTopic = "";
+        if (kind === "lesson") { this.navigate("subjects"); return; }
+        if (kind === "all") { this.startQuiz("practice", { subject, size: 1000, topic: "", ordered: true }); return; }
+        if (kind === "retry") { this.startQuiz("mistakes", { subject }); return; }
+        this.startQuiz("practice", { subject, size: 10, topic: "" });
+      },
+      prevQuestion() {
+        const qz = state.activeQuiz;
+        if (qz && qz.index > 0) { qz.index--; renderCurrentPage(); }
+      },
+      viewHistory(i) {
+        const h = state.quizHistory[i];
+        if (!h) return;
+        showToast(`${h.subject}: ${h.correct}/${h.total} correct (${h.percentage}%) on ${h.date}`, "info");
+      },
+      startQuiz(mode, opts = {}) {
+        const subject = opts.subject || document.getElementById("quiz-subject")?.value || state.selectedSubject;
+        const size = opts.size || parseInt(document.getElementById("quiz-size")?.value || "20", 10);
+        const topic = mode === "mistakes" ? "" : (opts.topic !== undefined ? opts.topic : (document.getElementById("quiz-topic")?.value || ""));
+        let pool = state.questions.filter(q => q.subject === subject && (!topic || q.topic === topic));
         if (mode === "mistakes") {
-          pool = state.questions.filter(q => state.profile.mistakesIds.includes(q.id));
+          pool = state.questions.filter(q => state.profile.mistakesIds.includes(q.id) && (!opts.subject || q.subject === opts.subject));
           if (!pool.length) { showToast("No mistakes to review yet!", "info"); return; }
         }
-        const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(size, pool.length));
+        if (!pool.length) { showToast("No questions found for this selection.", "info"); return; }
+        const shuffled = opts.ordered ? [...pool].slice(0, Math.min(size, pool.length)) : [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(size, pool.length));
         state.activeQuiz = { subject, mode, questions: shuffled, index: 0, answers: {}, elapsedSeconds: 0 };
         recordActivity("quiz_started", `${subject} (${mode}, ${shuffled.length} Qs)`);
         this.navigate("quiz");
@@ -1326,6 +1630,9 @@
         e.preventDefault();
         state.profile.name = document.getElementById("prof-name").value.trim() || "Student";
         state.profile.grade = parseInt(document.getElementById("prof-grade").value, 10) || 3;
+        state.selectedGrade = state.profile.grade === 4 ? 4 : 3;
+        const firstSubj2 = subjectsForGrade(state.selectedGrade)[0];
+        if (firstSubj2) { state.selectedSubject = firstSubj2.name; state.selectedTopic = ""; }
         const saved = await saveCloudData();
         if (saved) showToast("Profile saved to the database.", "success");
         else if (!state.firebaseReady) showToast("Database is not configured. Changes apply to this session only and will be lost on refresh.", "info");
@@ -1376,7 +1683,8 @@
         try {
           await setDoc(doc(db, "artifacts", appIdGlobal, "public", "data", "paper_orders", orderId), order);
         } catch (_) {
-          showToast("Could not save the order. It was NOT submitted. Check Firestore rules.", "error");
+          console.error("Order save failed:", _);
+          showToast(`Could not save the order. It was NOT submitted. (${_ && _.code ? _.code : "unknown error"})`, "error");
           return;
         }
         state.paperOrders.unshift(order);
@@ -1461,6 +1769,7 @@
             </div>
             <input id="edit-exp" value="${q.explanation || ""}" placeholder="Explanation" class="w-full rounded-xl border border-slate-200 p-2 text-xs font-sinhala" />
             <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">Save Question</button>
+            <button type="button" onclick="app.deleteQuestion('${q.id}')" class="w-full py-2 rounded-xl bg-rose-50 text-rose-600 text-sm font-bold border border-rose-200">Delete Question</button>
           </form>
         `);
       },
@@ -1490,6 +1799,21 @@
         await recordActivity("question_edited", `${q.id} -> Key ${q.correctAnswer}`);
         closeModal();
         showToast("Question updated in the database", "success");
+        renderCurrentPage();
+      },
+      async deleteQuestion(id) {
+        if (!state.adminUnlocked || !state.firebaseReady || !db) { showToast("Sign in as administrator to delete.", "error"); return; }
+        if (!confirm("Delete this question permanently?")) return;
+        try {
+          await setDoc(doc(db, "artifacts", appIdGlobal, "public", "data", "questions", id), { id, deleted: true }, { merge: true });
+        } catch (_) {
+          showToast("Question was NOT deleted. Check administrator sign-in and Firestore rules.", "error");
+          return;
+        }
+        state.questions = state.questions.filter(q => q.id !== id);
+        await recordActivity("question_deleted", id);
+        closeModal();
+        showToast("Question deleted", "success");
         renderCurrentPage();
       },
       openAddQuestionModal() {
@@ -1525,8 +1849,8 @@
           return;
         }
         const newQ = {
-          id: `G3-CUSTOM-${Date.now().toString().slice(-6)}`,
-          grade: 3, subject, topic: "Custom", passage: null, question,
+          id: `G${subjectGrade(subject)}-CUSTOM-${Date.now().toString().slice(-6)}`,
+          grade: subjectGrade(subject), subject, topic: "Custom", passage: null, question,
           options: {
             A: document.getElementById("new-opt-A").value.trim(),
             B: document.getElementById("new-opt-B").value.trim(),
@@ -1534,7 +1858,7 @@
             D: document.getElementById("new-opt-D").value.trim()
           },
           correctAnswer: document.getElementById("new-key").value,
-          explanation: "Added by administrator.", difficulty: "Easy", lang: "si", flaggedForReview: false
+          explanation: "Added by administrator.", difficulty: "Easy", lang: /tamil/i.test(subject) ? "si-ta" : "si", flaggedForReview: false
         };
         try {
           if (!state.firebaseReady || !db || !state.adminUnlocked) throw new Error("not-ready");
