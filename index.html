@@ -50,7 +50,7 @@
           </div>
           <div>
             <h1 class="font-display font-bold text-lg leading-tight text-indigo-950">SMART EDU KIDS</h1>
-            <p class="text-[11px] font-bold tracking-wider uppercase text-emerald-600">Sri Lanka • Grades 3–4</p>
+            <p class="text-[11px] font-bold tracking-wider uppercase text-emerald-600">Sri Lanka • Grades 1, 3 &amp; 4</p>
           </div>
         </div>
         <button onclick="app.toggleSidebar(false)" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100">
@@ -82,7 +82,7 @@
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
           <div>
-            <p id="header-sync-text" class="text-xs font-bold text-slate-500">Local Mode • Grade 3 (300) + Grade 4 (200) Questions Ready</p>
+            <p id="header-sync-text" class="text-xs font-bold text-slate-500">Local Mode • Grade 1 (200) + Grade 3 (300) + Grade 4 (200) Questions Ready</p>
           </div>
         </div>
         <div class="flex items-center gap-2 sm:gap-3">
@@ -125,6 +125,10 @@
       { id: "sinhala", name: "Sinhala", si: "සිංහල", grade: 3, color: "from-rose-500 to-pink-600", icon: "book-open-text" },
       { id: "english", name: "English", si: "ඉංග්‍රීසි", grade: 3, color: "from-violet-500 to-purple-600", icon: "languages" },
       { id: "tamil", name: "Tamil / National Second Language", si: "දෙමළ", grade: 3, color: "from-cyan-500 to-sky-600", icon: "globe" },
+      { id: "g1-sinhala", name: "Grade 1 Sinhala", si: "සිංහල", grade: 1, color: "from-rose-500 to-pink-600", icon: "book-open-text" },
+      { id: "g1-env", name: "Grade 1 Environment", si: "පරිසරය", grade: 1, color: "from-emerald-500 to-teal-600", icon: "sprout" },
+      { id: "g1-tamil", name: "Grade 1 Tamil", si: "දෙමළ", grade: 1, color: "from-cyan-500 to-sky-600", icon: "globe" },
+      { id: "g1-english", name: "Grade 1 English", si: "ඉංග්‍රීසි", grade: 1, color: "from-violet-500 to-purple-600", icon: "languages" },
       { id: "g4-sinhala", name: "Grade 4 Sinhala", si: "සිංහල", grade: 4, color: "from-rose-500 to-pink-600", icon: "book-open-text" },
       { id: "g4-math", name: "Grade 4 Mathematics", si: "ගණිතය", grade: 4, color: "from-blue-500 to-indigo-600", icon: "calculator" },
       { id: "g4-buddhism", name: "Grade 4 Buddhism", si: "බුද්ධ ධර්මය", grade: 4, color: "from-amber-500 to-orange-600", icon: "flower-2" },
@@ -687,6 +691,220 @@
 `, [[1, 8, "දෙමළ අකුරු"], [9, 18, "වචන සහ සිංහල තේරුම්"], [19, 25, "අංක සහ වර්ණ"], [26, 30, "දින සහ කාලය"], [31, 38, "වාක්‍ය සහ ආචාරශීලී කතාව"], [39, 50, "ශරීරාංග, සතුන් සහ දෛනික වචන"]]);
     // G4-DATA-END
 
+    // G1-DATA-START (Grade 1: Sinhala, Environment, Tamil, English – 200 questions)
+    const RAW_G1_SINHALA = parseG4(`
+      'අම්මා' යන වචනයේ මුල් අකුර කුමක්ද? | ඉ | අ | උ | ඒ | B
+      'අ' අකුරෙන් පටන් ගන්නා වචනය කුමක්ද? | කපුටා | අලියා | ගස | පොත | B
+      හිස්තැනට ගැළපෙන අකුර යොදන්න: 'ම _ ල' (මල් වර්ගයක්) | ල | ළ | ර | න | A
+      'පාසල' යන වචනයේ අවසාන අකුර කුමක්ද? | ප | ස | ල | ළ | C
+      පහත ඒවායින් ගසක් නොවන්නේ කුමක්ද? | අඹ | පොල් | පුටුව | කොස් | C
+      'කමල් පොත _.' (හිස්තැනට ගැළපෙන වචනය) | කයි | බොයි | කියවයි | නටයි | C
+      'බල්ලා' යන වචනයේ මුල් අකුර කුමක්ද? | බ | ම | ප | ග | A
+      පාසල් උපකරණයක් වන්නේ කුමක්ද? | හැන්ද | පැන්සල | කොට්ටය | පිහිය | B
+      ඉර පායන්නේ කවදාද? | රෑට | උදේට | මධ්‍යම රාත්‍රියට | වැස්සට | B
+      'ගෙදර' යන්නෙහි තේරුමට වඩාත් සමීප වචනය කුමක්ද? | නිවස | පාර | කැලේ | වැව | A
+      'පූසා' යන වචනයේ අවසාන ශබ්දය කුමක්ද? | පූ | සා | බා | කා | B
+      'රෝස' යනු කුමක්ද? | සතෙකි | මලකි | වාහනයකි | සෙල්ලම් බඩුවකි | B
+      'තාත්තා' යන වචනයේ ඇති අකුරු ගණන කීයද? | 2 | 3 | 4 | 5 | B
+      'අකුරු' යන වචනයේ මැද අකුර කුමක්ද? | අ | කු | රු | ල | B
+      'වතුර' යන්න බොන දෙයකි. 'බත්' යනු කුමක්ද? | බොන දෙයකි | කන දෙයකි | අඳින දෙයකි | ලියන දෙයකි | B
+      'ඉ' අකුරෙන් පටන් ගන්නා වචනය කුමක්ද? | ඉර | උඩ | ඇස් | ඔරු | A
+      'කපුටා' යන වචනයේ පාට කුමක්ද? | සුදු | කළු | රතු | කහ | B
+      'නංගි' යන්නෙහි සමාන පවුලේ සහෝදර නම කුමක්ද? | අම්මා | අක්කා | මල්ලි | ආච්චි | C
+      'කුරුල්ලා' යන්නට ගැළපෙන ක්‍රියාව කුමක්ද? | පියාඹයි | හාරයි | බුරයි | පීනයි | A
+      'මාළුවා' ජීවත් වන්නේ කොහේද? | ගසේ | වතුරේ | කූඩුවේ | පාරේ | B
+      'පොත' යන වචනයේ මුල් අකුර කුමක්ද? | බ | ප | ම | ත | B
+      'උ' අකුරෙන් පටන් ගන්නා වචනය කුමක්ද? | උකුස්සා | ඉබ්බා | එළුවා | ඕනෑ | A
+      'සඳ' පෙනෙන්නේ කුමන වේලාවටද? | දවල්ට | රෑට | උදේට | සවසට | B
+      'මල්' යන්නෙහි බහුවචනය (ගොඩක්) කුමක්ද? | මල | මල් | මලක් | මල්ල | B
+      'ලියනවා' යන්නට සමාන අදහස ඇති වචනය කුමක්ද? | කියනවා | අඳිනවා | ලියයි | බලයි | C
+      'අඹ' යනු කුමක්ද? | පලතුරකි | සතෙකි | මලකි | වාහනයකි | A
+      'කැලේ' යන්නෙහි තේරුම කුමක්ද? | වනාන්තරය | මුහුද | කඩය | පාසල | A
+      'දත්' මදින්නේ කුමකින්ද? | පනාවෙන් | දත් බුරුසුවෙන් | මකනයෙන් | කතුරෙන් | B
+      'එළුවා' කෑ ගසන්නේ කෙසේද? | බුරයි | මැයි | හූ කියයි | ගොරවයි | B
+      'ගුරුවරයා' සිටින්නේ කොහේද? | පාසලේ | වෙළඳපොළේ | කුඹුරේ | ගඟේ | A
+      'ඇස්' වලින් කරන්නේ කුමක්ද? | ඇසීම | බැලීම | සුවඳ බැලීම | රස බැලීම | B
+      'කන' වලින් කරන්නේ කුමක්ද? | ඇසීම | පෙනීම | කෑම | ඇවිදීම | A
+      'නාසය' වලින් කරන්නේ කුමක්ද? | සුවඳ දැනීම | පෙනීම | ඇසීම | කතා කිරීම | A
+      'කට' භාවිතා කරන්නේ කුමකටද? | කෑමට හා කතා කිරීමට | බැලීමට | ඇසීමට | ඇවිදීමට | A
+      'වැස්ස' වටිනා දෙයක් වන්නේ ඇයි? | ගස් හැදෙන්න | පොත් තෙමෙන්න | මඩ වෙන්න | කුණු වෙන්න | A
+      'බෝලය' යන්නෙහි හැඩය කුමක්ද? | හතරැස් | රවුම් | ත්‍රිකෝණ | සෘජුකෝණ | B
+      'සමනලයා' වසන්නේ කොහේද? | මල් මත | මඩේ | ගල් යට | වහලේ | A
+      'කූඹියා' කුමන සතෙක්ද? | විශාල සතෙක් | කුඩා සතෙක් | පක්ෂියෙක් | මාළුවෙක් | B
+      'හිරු' යන්නට සමාන වචනය කුමක්ද? | සඳ | ඉර | තරු | වලාකුළ | B
+      'අකුරු' ලියන්නේ කුමකින්ද? | පැන්සලෙන් | හැන්දෙන් | කුඩයෙන් | තට්ටුවෙන් | A
+      'මකනය' භාවිතා කරන්නේ කුමකටද? | කපන්න | මකන්න | අලවන්න | මනින්න | B
+      'පුටුව' හදන්නේ බොහෝ විට කුමකින්ද? | ලීයෙන් | වතුරෙන් | කඩදාසියෙන් | රෙද්දෙන් | A
+      'කුඩය' භාවිතා කරන්නේ කවදාද? | වැස්සට හා අව්වට | නිදාගන්න | කන්න | ලියන්න | A
+      'පාසල් බෑගය' තුළ දමන්නේ කුමක්ද? | පොත්පත් | බත් මුල පමණක් | කුණු | ගල් | A
+      'සුදු' පාටට උදාහරණයක් වන්නේ කුමක්ද? | කිරි | කපුටා | කොළය | රෝස මල | A
+      'කොළ' පාටට උදාහරණයක් වන්නේ කුමක්ද? | ගස් කොළය | සඳ | කපුටා | කිරි | A
+      'හොඳ ළමයෙක්' කරන්නේ කුමක්ද? | බොරු කියයි | ගුරුවරුන්ට ගරු කරයි | පොත් ඉරයි | ගහගනී | B
+      'සතුටුයි' යන්නෙහි විරුද්ධ වචනය කුමක්ද? | දුකයි | ලස්සනයි | ලොකුයි | හොඳයි | A
+      'එක' ට පසු එන සංඛ්‍යාව කුමක්ද? | තුන | දෙක | හතර | බිංදුව | B
+      'අපේ රට' කුමක්ද? | ඉන්දියාව | ශ්‍රී ලංකාව | ජපානය | එංගලන්තය | B
+    `, [[1, 10, "අකුරු හා වචන"], [11, 30, "වචන හා තේරුම්"], [31, 50, "ශරීරය, සතුන් හා අවට"]], [], {"3": true});
+
+    const RAW_G1_ENV = parseG4(`
+      අපට පෙනීම ලබා දෙන අවයවය කුමක්ද? | කන | ඇස | නාසය | දිව | B
+      අපි කෑම කන්නේ කුමකින්ද? | කටින් | කනෙන් | ඇසින් | නියපොත්තෙන් | A
+      එක් අතක ඇඟිලි කීයක් තිබේද? | 3 | 4 | 5 | 6 | C
+      දත් මදින්නේ කුමකින්ද? | පනාවෙන් | දත් බුරුසුවෙන් | තුවායෙන් | පැන්සලෙන් | B
+      පවුලේ සාමාජිකයෙකු වන්නේ කවුද? | ගුරුවරයා | අම්මා | වෙළෙන්දා | රියදුරු | B
+      පන්ති කාමරයක දක්නට ලැබෙන දෙයක් වන්නේ කුමක්ද? | ඇඳ | කළු ලෑල්ල | ළිඳ | කුඹුර | B
+      අපිට කිරි දෙන සතා කවුද? | බල්ලා | එළදෙන | කපුටා | මාළුවා | B
+      ගෙදර ඇති කරන සතෙකු වන්නේ කුමක්ද? | සිංහයා | කොටියා | බළලා | අලියා | C
+      කුරුල්ලන්ට පියාඹන්න උදව් වන්නේ කුමක්ද? | වලිගය | පියාපත් | නිය | කන් | B
+      ගසක කොටසක් නොවන්නේ කුමක්ද? | මුල් | කඳ | කොළ | බෑගය | D
+      අපි බොන පිරිසිදු දියරය කුමක්ද? | තෙල් | වතුර | තීන්ත | ගම් | B
+      පාර මාරු වීමට භාවිතා කරන්නේ කුමක්ද? | කහ ඉර | කළු ඉර | නිල් ඉර | රතු කොටුව | A
+      අපට සුවඳ දැනෙන්නේ කුමකින්ද? | ඇසින් | නාසයෙන් | කනෙන් | අතින් | B
+      වැසි වැටෙන විට අපි භාවිතා කරන්නේ කුමක්ද? | කුඩය | සපත්තු | තොප්පිය | මේස් | A
+      පිරිසිදුකම සඳහා අපි දෑත් සෝදන්නේ කුමකින්ද? | සබන් සහ වතුරෙන් | වැලි වලින් | කඩදාසි වලින් | තෙල් වලින් | A
+      අපට ශබ්ද ඇසෙන්නේ කුමන අවයවයෙන්ද? | ඇස | කන | දිව | සම | B
+      කෑම රස බැලීමට උදව් වන්නේ කුමක්ද? | දිව | නාසය | කන | ඇහිබැම | A
+      හිස පීරන්නේ කුමකින්ද? | හැන්දෙන් | පනාවෙන් | මකනයෙන් | කුඩයෙන් | B
+      අපේ නිවසේ ආරක්ෂාවට සිටින සතා කවුද? | බල්ලා | කපුටා | ගිරවා | ඉබ්බා | A
+      වතුරේ පමණක් ජීවත් වන සතා කවුද? | කුකුළා | මාළුවා | හාවා | එළුවා | B
+      බිත්තර දමන සතෙකු වන්නේ කුමක්ද? | එළදෙන | කිකිළිය | බල්ලා | අශ්වයා | B
+      වනාන්තරයේ ජීවත් වන වන සතෙකු වන්නේ කුමක්ද? | බළලා | අලියා | එළුවා | කුකුළා | B
+      අපට අව්ව හා වැස්සෙන් ආරක්ෂාව දෙන්නේ කුමක්ද? | නිවස | පාර | වැව | පාලම | A
+      කුණු දැමිය යුත්තේ කොහේද? | පන්ති කාමරයේ බිම | කුණු කූඩයට | මේසය යට | පාරට | B
+      ශාකයකට ජීවත් වීමට අවශ්‍ය දෙයක් වන්නේ කුමක්ද? | හිරු එළිය | ප්ලාස්ටික් | සෙල්ලම් බඩු | ගල් | A
+      ගසක මුල් පිහිටා ඇත්තේ කොහේද? | පොළොව යට | අහසේ | අතු අග | කොළ මත | A
+      පලතුරක් වන්නේ කුමක්ද? | කෙසෙල් | පුටුව | පොත | මේසය | A
+      එළවළුවක් වන්නේ කුමක්ද? | කැරට් | රෝස මල | බෝලය | තොප්පිය | A
+      කහ ඉරේ පාට කුමක්ද? | කහ සහ කළු | නිල් සහ රතු | කොළ සහ සුදු | රෝස සහ දම් | A
+      රථවාහන නවත්වන ලෙස අඟවන සංඥා එළිය කුමක්ද? | කොළ | රතු | සුදු | නිල් | B
+      රථවාහන ගමන් කිරීමට අවසර දෙන සංඥා එළිය කුමක්ද? | රතු | කොළ | දම් | කළු | B
+      පාසලේදී අපට උගන්වන්නේ කවුද? | වෛද්‍යවරයා | ගුරුවරයා | පොලිස් නිලධාරියා | ගොවියා | B
+      රෝගී වූ විට ප්‍රතිකාර කරන්නේ කවුද? | වෛද්‍යවරයා | කම්මල්කරු | වඩුවා | ගායකයා | A
+      ලිපි බෙදා හරින්නේ කවුද? | තැපැල්කරු | රියදුරු | ධීවරයා | ගුරුවරයා | A
+      දවල් කාලයේ අහසේ දකින ආලෝක ප්‍රභවය කුමක්ද? | සඳ | ඉර | තරු | විදුලි පන්දම | B
+      රාත්‍රී කාලයේ අහසේ පෙනෙන දෙයක් වන්නේ කුමක්ද? | සඳ | දේදුන්න | කහ ඉර | වලාකුළු පමණි | A
+      වැස්සෙන් පසු සමහර විට අහසේ පෙනෙන වර්ණවත් දෙය කුමක්ද? | දේදුන්න | තරුව | කොඩිය | ග්‍රහලෝකය | A
+      අපේ ශරීරය සිසිල් කර ගැනීමට කරන්නේ කුමක්ද? | ස්නානය කිරීම | ගිනි තැපීම | ඝන ඇඳුම් ඇඳීම | දුවමින් සිටීම | A
+      නින්දට පෙර අපි කළ යුතු හොඳ පුරුද්ද කුමක්ද? | දත් මැදීම | කුණු දැමීම | පොත් ඉරීම | කෑ ගැසීම | A
+      පාසල් නිල ඇඳුම අඳින්නේ කුමන අවස්ථාවේද? | පාසල් යන විට | නිදාගන්නා විට | නාන විට | වෙරළේ සිටින විට | A
+      අපේ ශරීරයේ පිටත ආවරණය කුමක්ද? | සම | අස්ථි | මස් | රුධිරය | A
+      දෙපා වලින් අපි කරන්නේ කුමක්ද? | ඇවිදීම සහ දිවීම | ලිවීම | සුවඳ බැලීම | ඇසීම | A
+      කුඹුරේ ගොවිතැන් කරන්නේ කවුද? | ගොවියා | වඩුවා | කුඹල්කරු | රියදුරු | A
+      මැටි භාණ්ඩ සාදන්නේ කවුද? | කුඹල්කරු | ධීවරයා | බේකරිකරු | ගුරුවරයා | A
+      මුහුදෙන් මාළු අල්ලන්නේ කවුද? | ධීවරයා | ගොවියා | තැපැල්කරු | වෛද්‍යවරයා | A
+      පරිසරය පිරිසිදුව තබා ගැනීමට අපි කළ යුත්තේ කුමක්ද? | ගස් සිටුවීම | ප්ලාස්ටික් පුළුස්සා දැමීම | ගංගාවලට කුණු දැමීම | කොළ කඩා දැමීම | A
+      පොළොව මත ගමන් කරන වාහනයක් වන්නේ කුමක්ද? | බස් රථය | ගුවන් යානය | නැව | සබ්මැරීනය | A
+      අහසේ ගමන් කරන වාහනය කුමක්ද? | බෝට්ටුව | ගුවන් යානය | කෝච්චිය | ත්‍රිරෝද රථය | B
+      දිය මත ගමන් කරන වාහනය කුමක්ද? | නැව | මෝටර් රථය | බයිසිකලය | බස් රථය | A
+      සතුන්ට හිංසා නොකිරීම කුමන ගුණාංගයක්ද? | කරුණාව | කෝපය | අලසකම | බිය | A
+    `, [[1, 10, "මගේ ශරීරය හා සතුන්"], [11, 30, "දෛනික ජීවිතය හා සත්ත්ව ලෝකය"], [31, 50, "වෘත්තීන්, අහස හා වාහන"]], [], {});
+
+    const RAW_G1_TAMIL = parseG4(`
+      "ආයුබෝවන්" යන්නට දෙමළ වචනය කුමක්ද? | නන්ඩ්‍රි | වණක්කම් | ආම් | ඉල්ලෛ | B
+      "ස්තූතියි" යන්න දෙමළෙන් කියන්නේ කෙසේද? | නන්ඩ්‍රි | වණක්කම් | අප්පා | පූ | A
+      "ඔව්" යන්නට දෙමළ වචනය කුමක්ද? | ඉල්ලෛ | ආම් | මරම් | කෛ | B
+      "නැහැ" යන්නට දෙමළ වචනය කුමක්ද? | ආම් | ඉල්ලෛ | ඔන්ඩ්‍රු | පාල් | B
+      "තාත්තා" යන්න දෙමළෙන් කියන්නේ කෙසේද? | අම්මා | අප්පා | අක්කා | තංගෛ | B
+      "අම්මා" යන්න දෙමළෙන් කියන්නේ කෙසේද? | අම්මා | අප්පා | අණ්ණා | මාමා | A
+      අංක 1 (එක) දෙමළෙන් කියන්නේ කෙසේද? | ඉරණ්ඩු | මූන්ඩ්‍රු | ඔන්ඩ්‍රු | නාන්ගු | C
+      අංක 2 (දෙක) දෙමළෙන් කියන්නේ කෙසේද? | ඔන්ඩ්‍රු | ඉරණ්ඩු | මූන්ඩ්‍රු | අයින්දු | B
+      අංක 3 (තුන) දෙමළෙන් කියන්නේ කෙසේද? | ඉරණ්ඩු | මූන්ඩ්‍රු | ඔන්ඩ්‍රු | ආරු | B
+      "මල" යන්නට දෙමළ වචනය කුමක්ද? | මරම් | පූ | නූල් | කල් | B
+      "වතුර" යන්නට දෙමළ වචනය කුමක්ද? | තණ්ණීර් | පාල් | සෝරු | මීන් | A
+      "පොත" යන්නට දෙමළ වචනය කුමක්ද? | පුත්තගම් | පල්ලි | පෙට්ටි | කලම් | A
+      "ගස" යන්නට දෙමළ වචනය කුමක්ද? | පූ | මරම් | ඉලෛ | කනි | B
+      "අක්කා" යන්නට දෙමළ වචනය කුමක්ද? | අක්කා | අණ්ණා | අප්පා | තම්බි | A
+      "අයියා" යන්නට දෙමළ වචනය කුමක්ද? | අක්කා | අණ්ණා | අම්මා | මලර් | B
+      අංක 4 (හතර) දෙමළෙන් කියන්නේ කෙසේද? | නාන්ගු | ඔන්ඩ්‍රු | ඉරණ්ඩු | ආරු | A
+      අංක 5 (පහ) දෙමළෙන් කියන්නේ කෙසේද? | මූන්ඩ්‍රු | අයින්දු | ඒළු | පත්තු | B
+      "කිරි" යන්නට දෙමළ වචනය කුමක්ද? | පාල් | තණ්ණීර් | මීන් | සෝරු | A
+      "මාළුවා" යන්නට දෙමළ වචනය කුමක්ද? | නායි | මීන් | පූනෛ | කාකම් | B
+      "බල්ලා" යන්නට දෙමළ වචනය කුමක්ද? | නායි | මීන් | මරම් | පූ | A
+      "පූසා" යන්නට දෙමළ වචනය කුමක්ද? | පූනෛ | නායි | මාඩු | කෝළි | A
+      "කුකුළා / කිකිළිය" යන්නට දෙමළ වචනය කුමක්ද? | කෝළි | මීන් | පාල් | පුත්තගම් | A
+      "කොළය" යන්නට දෙමළ වචනය කුමක්ද? | ඉලෛ | පූ | මරම් | කෛ | A
+      "අත" යන්නට දෙමළ වචනය කුමක්ද? | කෛ | කාල් | කණ් | මූක්කු | A
+      "ඇස" යන්නට දෙමළ වචනය කුමක්ද? | කණ් | කෛ | කාදු | වායි | A
+      "කන" යන්නට දෙමළ වචනය කුමක්ද? | කාදු | කණ් | මූක්කු | කාල් | A
+      "නාසය" යන්නට දෙමළ වචනය කුමක්ද? | මූක්කු | වායි | කෛ | කාදු | A
+      "කට" යන්නට දෙමළ වචනය කුමක්ද? | වායි | කණ් | කාල් | ඉලෛ | A
+      "කකුල" යන්නට දෙමළ වචනය කුමක්ද? | කාල් | කෛ | කාදු | පූ | A
+      "නංගි" යන්නට දෙමළ වචනය කුමක්ද? | තංගෛ | අක්කා | අණ්ණා | තම්බි | A
+      "මල්ලි" යන්නට දෙමළ වචනය කුමක්ද? | තම්බි | තංගෛ | අප්පා | අම්මා | A
+      "පාසල" යන්නට දෙමළ වචනය කුමක්ද? | පල්ලි / පාසලෛ | පුත්තගම් | මරම් | පාල් | A
+      "ගුරුවරයා" යන්නට දෙමළ වචනය කුමක්ද? | ආසිරියර් | මානවර් | නායි | පූ | A
+      "ඉර" යන්නට දෙමළ වචනය කුමක්ද? | සූරියන් | සඳිරන් | මලෛ | තණ්ණීර් | A
+      "සඳ" යන්නට දෙමළ වචනය කුමක්ද? | සඳිරන් | සූරියන් | මරම් | පූ | A
+      "වැස්ස" යන්නට දෙමළ වචනය කුමක්ද? | මලෛ | පාල් | සෝරු | කෛ | A
+      "බත් / කෑම" යන්නට දෙමළ වචනය කුමක්ද? | සෝරු | පාල් | මීන් | ඉලෛ | A
+      "සුදු" පාටට දෙමළ වචනය කුමක්ද? | වෙල්ලෛ | කරුප්පු | සිවප්පු | මඤ්චල් | A
+      "කළු" පාටට දෙමළ වචනය කුමක්ද? | කරුප්පු | වෙල්ලෛ | පච්චෛ | නීලම් | A
+      "රතු" පාටට දෙමළ වචනය කුමක්ද? | සිවප්පු | මඤ්චල් | පච්චෛ | කරුප්පු | A
+      "කහ" පාටට දෙමළ වචනය කුමක්ද? | මඤ්චල් | වෙල්ලෛ | සිවප්පු | නීලම් | A
+      "කොළ" පාටට දෙමළ වචනය කුමක්ද? | පච්චෛ | කරුප්පු | මඤ්චල් | වෙල්ලෛ | A
+      "නිල්" පාටට දෙමළ වචනය කුමක්ද? | නීලම් | සිවප්පු | පච්චෛ | කරුප්පු | A
+      අංක 6 (හය) දෙමළෙන් කියන්නේ කෙසේද? | ආරු | ඒළු | එට්ටු | ඔන්බදු | A
+      අංක 7 (හත) දෙමළෙන් කියන්නේ කෙසේද? | ඒළු | ආරු | පත්තු | නාන්ගු | A
+      අංක 8 (අට) දෙමළෙන් කියන්නේ කෙසේද? | එට්ටු | ඔන්බදු | ඒළු | අයින්දු | A
+      අංක 9 (නවය) දෙමළෙන් කියන්නේ කෙසේද? | ඔන්බදු | පත්තු | එට්ටු | ඉරණ්ඩු | A
+      අංක 10 (දහය) දෙමළෙන් කියන්නේ කෙසේද? | පත්තු | ඔන්බදු | ඔන්ඩ්‍රු | මූන්ඩ්‍රු | A
+      "කපුටා" යන්නට දෙමළ වචනය කුමක්ද? | කාකම් | නායි | මීන් | මාඩු | A
+      "එළදෙන / ගවයා" යන්නට දෙමළ වචනය කුමක්ද? | මාඩු | පූනෛ | කෝළි | කාකම් | A
+    `, [[1, 9, "සුබපැතුම් හා ඉලක්කම්"], [10, 29, "වචන හා ශරීර අංග"], [30, 43, "පවුල, ස්වභාවය හා පාට"], [44, 50, "ඉලක්කම් හා සතුන්"]], [], {});
+
+    const RAW_G1_ENGLISH = parseG4(`
+      How do you say "සුබ උදෑසනක්" in English? | Good night | Good morning | Goodbye | Sorry | B
+      What is the English word for "අම්මා"? | Father | Sister | Mother | Brother | C
+      What is the English word for "තාත්තා"? | Mother | Father | Uncle | Aunt | B
+      Which number comes after two? | One | Four | Three | Five | C
+      What colour is a ripe banana? | Blue | Yellow | Black | White | B
+      What colour is the sky? | Green | Red | Blue | Brown | C
+      What colour is a leaf? | Green | Orange | Pink | Grey | A
+      What is the English word for "බල්ලා"? | Cat | Dog | Bird | Cow | B
+      What is the English word for "පූසා"? | Dog | Fish | Cat | Rat | C
+      What is the English word for "පොත"? | Pen | Bag | Book | Desk | C
+      What is the English word for "පැන්සල"? | Pencil | Ruler | Eraser | Chair | A
+      Which body part do we use to smell? | Ear | Nose | Eye | Foot | B
+      What do you say when someone gives you a gift? | Sorry | Please | Thank you | Hello | C
+      Which one is a fruit? | Table | Apple | Door | Cup | B
+      How do you greet when leaving? | Good morning | Goodbye | Welcome | Please | B
+      How do you say "සුබ සන්ධ්‍යාවක්" in English? | Good evening | Good morning | Good night | Sorry | A
+      What do you say before going to sleep? | Hello | Good night | Thank you | Please | B
+      What is the English word for "එක"? | Two | One | Three | Five | B
+      Which number comes before five? | Six | Four | Seven | Two | B
+      What is the English word for "දහය"? | Eight | Nine | Ten | Six | C
+      What colour is milk? | White | Black | Red | Green | A
+      What colour is a crow? | Yellow | Black | Blue | White | B
+      What colour is a rose (commonly)? | Red | Grey | Brown | Black | A
+      What is the English word for "කුරුල්ලා"? | Fish | Bird | Dog | Goat | B
+      What is the English word for "මාළුවා"? | Fish | Cat | Hen | Cow | A
+      What is the English word for "එළදෙන"? | Pig | Cow | Duck | Rat | B
+      What is the English word for "කිකිළිය"? | Hen | Dog | Fish | Lion | A
+      Which body part do we use to see? | Nose | Eyes | Ears | Hands | B
+      Which body part do we use to hear? | Ears | Mouth | Feet | Eyes | A
+      Which body part do we use to clap? | Feet | Hands | Nose | Ears | B
+      Which body part do we use to walk? | Hands | Legs | Eyes | Ears | B
+      What is the English word for "පුටුව"? | Chair | Table | Door | Bag | A
+      What is the English word for "මේසය"? | Bed | Table | Cup | Book | B
+      What is the English word for "බෑගය"? | Bag | Pen | Hat | Shoe | A
+      What is the English word for "කුඩය"? | Umbrella | Ball | Cup | Spoon | A
+      What is the English word for "බෝලය"? | Box | Ball | Tree | Sun | B
+      What is the English word for "ගස"? | Tree | Flower | Leaf | Moon | A
+      What is the English word for "මල"? | Sun | Flower | Star | Rain | B
+      What is the English word for "ඉර"? | Moon | Sun | Star | Cloud | B
+      What is the English word for "සඳ"? | Moon | Sun | Tree | Bird | A
+      What is the English word for "වතුර"? | Milk | Water | Tea | Juice | B
+      What is the English word for "පාසල"? | School | Home | Shop | Park | A
+      What is the English word for "ගුරුවරයා"? | Doctor | Teacher | Driver | Farmer | B
+      What do you say when you make a mistake? | Sorry | Welcome | Good morning | Yes | A
+      What do you say to ask politely for something? | Please | Goodbye | No | Sorry | A
+      Which number is between six and eight? | Five | Seven | Nine | Ten | B
+      What is the English word for "අක්කා"? | Brother | Sister | Father | Uncle | B
+      What is the English word for "අයියා / මල්ලි"? | Brother | Sister | Mother | Aunt | A
+      Which one is a transport vehicle? | Bus | Apple | Book | Chair | A
+      What is the opposite of "Yes"? | Please | No | Hello | Thanks | B
+    `, [[1, 17, "Greetings & Words"], [18, 31, "Numbers, Colours & Animals"], [32, 50, "Things Around Me"]], [], {});
+    // G1-DATA-END
+
     function buildQuestionBank() {
       const bank = [];
       const mapRaw = (arr, prefix, subject, lang = "si", grade = 3) => {
@@ -711,6 +929,10 @@
       mapRaw(RAW_G4_MATH, "G4-MAT", "Grade 4 Mathematics", "si", 4);
       mapRaw(RAW_G4_BUDDHISM, "G4-BUD", "Grade 4 Buddhism", "si", 4);
       mapRaw(RAW_G4_TAMIL, "G4-TAM", "Grade 4 Tamil", "si-ta", 4);
+      mapRaw(RAW_G1_SINHALA, "G1-SIN", "Grade 1 Sinhala", "si", 1);
+      mapRaw(RAW_G1_ENV, "G1-ENV", "Grade 1 Environment", "si", 1);
+      mapRaw(RAW_G1_TAMIL, "G1-TAM", "Grade 1 Tamil", "si", 1);
+      mapRaw(RAW_G1_ENGLISH, "G1-ENG", "Grade 1 English", "si-en", 1);
       return bank;
     }
 
@@ -743,7 +965,7 @@
       quizHistory: [],
       quizResults: [],
       resultsSubject: "ALL",
-      aiMessages: [{ role: "assistant", text: "ආයුබෝවන්! I am your SMART EDU KIDS AI Teacher. Ask me anything about Grade 3 Maths, Buddhism, Environment, Sinhala, English, or Tamil!" }],
+      aiMessages: [{ role: "assistant", text: "ආයුබෝවන්! I am your SMART EDU KIDS AI Teacher. පාඩම් ගැන අහන්න (උදා: 'අලියා කියන්නේ කුමක්ද?'), ගණිත ගණනයක් ලියන්න (12 × 5), නැත්නම් 'වීඩියෝ' කියලා ලියන්න. Ask me about your lessons, maths or videos!" }],
       paperOrders: []
     };
 
@@ -921,7 +1143,7 @@
             const d = snap.data();
             state.profile = { ...state.profile, ...(d.profile || {}) };
             state.quizHistory = d.quizHistory || [];
-            state.selectedGrade = Number(state.profile.grade) === 4 ? 4 : 3;
+            state.selectedGrade = [1, 3, 4].includes(Number(state.profile.grade)) ? Number(state.profile.grade) : 3;
             const firstSubj = subjectsForGrade(state.selectedGrade)[0];
             if (firstSubj) state.selectedSubject = firstSubj.name;
           }
@@ -929,7 +1151,7 @@
           await loadOrders();
         }
         document.getElementById("sync-status").textContent = "Cloud";
-        document.getElementById("header-sync-text").textContent = "Cloud Sync Active • Grade 3 (300) + Grade 4 (200) Questions Ready";
+        document.getElementById("header-sync-text").textContent = "Cloud Sync Active • Grade 1 (200) + Grade 3 (300) + Grade 4 (200) Questions Ready";
       } catch (e) {
         state.firebaseReady = false;
       }
@@ -973,7 +1195,7 @@
     function renderGradeToggle() {
       return `
         <div class="flex gap-2 bg-white rounded-2xl p-1.5 border border-slate-100 shadow-sm w-fit">
-          ${[3, 4].map(g => `<button onclick="app.setGrade(${g})" class="px-5 py-2 rounded-xl text-sm font-bold transition ${state.selectedGrade === g ? "bg-indigo-600 text-white shadow" : "text-slate-600 hover:bg-indigo-50"}">Grade ${g}</button>`).join("")}
+          ${[1, 3, 4].map(g => `<button onclick="app.setGrade(${g})" class="px-5 py-2 rounded-xl text-sm font-bold transition ${state.selectedGrade === g ? "bg-indigo-600 text-white shadow" : "text-slate-600 hover:bg-indigo-50"}">Grade ${g}</button>`).join("")}
         </div>
       `;
     }
@@ -983,9 +1205,9 @@
         <div class="space-y-6">
           <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-3xl p-6 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="space-y-3 max-w-xl">
-              <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold">Sri Lankan Primary Curriculum • Grade 3 &amp; Grade 4</span>
+              <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold">Sri Lankan Primary Curriculum • Grade 1, 3 &amp; 4</span>
               <h2 class="font-display text-3xl sm:text-4xl font-bold leading-tight">Welcome to SMART EDU KIDS!</h2>
-              <p class="text-white/90 text-sm sm:text-base">Learn Mathematics, Buddhism, Environment, Sinhala, English, and Tamil with 500 curriculum questions for Grade 3 and Grade 4, fun games, and a bilingual AI Teacher.</p>
+              <p class="text-white/90 text-sm sm:text-base">Learn Mathematics, Buddhism, Environment, Sinhala, English, and Tamil with 700 curriculum questions for Grades 1, 3 and 4, fun games, and a bilingual AI Teacher.</p>
               <div class="flex flex-wrap gap-3 pt-2">
                 <button onclick="app.navigate('subjects')" class="px-5 py-2.5 rounded-2xl bg-white text-indigo-700 font-bold text-sm shadow-md hover:bg-indigo-50">Start Quiz</button>
                 <button onclick="app.navigate('games')" class="px-5 py-2.5 rounded-2xl bg-amber-400 text-slate-900 font-bold text-sm shadow-md hover:bg-amber-300">Play Games</button>
@@ -1014,6 +1236,7 @@
                     <button onclick="app.quickStart('${s.name}','lesson')" class="py-2 px-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100">📚 පාඩම් අනුව පුහුණුව</button>
                     <button onclick="app.quickStart('${s.name}','all')" class="py-2 px-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold hover:bg-amber-100">📝 ප්‍රශ්න ${count}ම කරන්න</button>
                     <button onclick="app.quickStart('${s.name}','retry')" class="py-2 px-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">🔁 නැවත පුහුණු වන්න</button>
+                    <button onclick="app.openVideos('${s.name}')" class="col-span-2 py-2 px-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold hover:bg-red-100">🎬 පාඩමට අදාළ වීඩියෝ බලන්න</button>
                   </div>
                 </div>
               `;
@@ -1092,6 +1315,7 @@
               <option value="">සියලු පාඩම් (All lessons)</option>
               ${topicsFor(state.selectedSubject).map(t => `<option value="${t}" ${state.selectedTopic === t ? "selected" : ""}>${t}</option>`).join("")}
             </select>
+            <button type="button" onclick="app.openVideos(document.getElementById('quiz-subject').value, document.getElementById('quiz-topic').value)" class="mt-2 px-4 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold hover:bg-red-100">🎬 මේ පාඩමට වීඩියෝ බලන්න</button>
           </div>
           <div class="flex flex-wrap gap-3 pt-2">
             <button onclick="app.startQuiz('practice')" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-bold shadow-md hover:bg-indigo-700">Practice Quiz</button>
@@ -1141,6 +1365,7 @@
             ${ans ? `
               <div class="p-4 rounded-2xl ${ans.isCorrect ? "bg-emerald-50 border border-emerald-200 text-emerald-900" : "bg-rose-50 border border-rose-200 text-rose-900"} text-sm">
                 <p class="font-bold mb-1">${ans.isCorrect ? "🎉 Correct! (+10 XP)" : `❌ Incorrect. Correct answer: ${q.correctAnswer}`}</p>
+                ${ans.isCorrect ? "" : `<button onclick="app.openVideos('${qz.subject}', '${(q.topic || "").replace(/'/g, "")}')" class="mb-2 text-xs font-bold underline">🎬 මේ පාඩමේ වීඩියෝ බලන්න</button>`}
                 <p class="font-sinhala">${q.explanation || ""}</p>
               </div>
               <button onclick="app.nextQuestion()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold shadow-md hover:bg-indigo-700">
@@ -1208,12 +1433,67 @@
       `;
     }
 
+    // ===== Lesson videos (YouTube / Google search, no API key needed) =====
+    const VIDEO_SUBJECT_TERMS = {
+      "Sinhala": "Sinhala language", "Mathematics": "Mathematics", "Buddhism / Religion": "Buddhism", "Environment Related Activities": "Environment",
+      "English": "English", "Tamil / National Second Language": "Tamil language",
+      "Grade 1 Sinhala": "Sinhala language", "Grade 1 Environment": "Environment", "Grade 1 Tamil": "Tamil language", "Grade 1 English": "English",
+      "Grade 4 Sinhala": "Sinhala language", "Grade 4 Mathematics": "Mathematics", "Grade 4 Buddhism": "Buddhism", "Grade 4 Tamil": "Tamil language"
+    };
+    function videoSearchUrls(subject, topic) {
+      const g = subjectGrade(subject);
+      const term = VIDEO_SUBJECT_TERMS[subject] || subject;
+      const sinhalaQ = `ශ්‍රේණිය ${g} ${term} පාඩම් ${topic || ""} ළමයින් සඳහා`.replace(/\s+/g, " ").trim();
+      const englishQ = `Grade ${g} ${term} lesson for kids Sri Lanka ${topic || ""}`.replace(/\s+/g, " ").trim();
+      // sp=EgIYAw%253D%253D = YouTube filter "4-20 minutes" (this hides Shorts)
+      const yt = q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&sp=EgIYAw%253D%253D`;
+      // tbm=vid = Google Videos, tbs=dur:m = 4-20 minutes
+      const gg = q => `https://www.google.com/search?tbm=vid&tbs=dur:m&q=${encodeURIComponent(q)}`;
+      return { ytSi: yt(sinhalaQ), ytEn: yt(englishQ), ggSi: gg(sinhalaQ), ggEn: gg(englishQ), sinhalaQ, englishQ };
+    }
+
+    // ===== Built-in AI Teacher (works free, no server needed) =====
+    function localTeacherReply(text) {
+      const raw = text.trim();
+      // 1) simple arithmetic
+      const expr = raw.replace(/[×xX*]/g, "*").replace(/[÷]/g, "/").replace(/\s+/g, "");
+      if (/^[\d+\-*/().]+$/.test(expr) && /\d[+\-*/]\d/.test(expr)) {
+        try {
+          const val = Function(`"use strict"; return (${expr})`)();
+          if (Number.isFinite(val)) return `🧮 ${raw} = <b>${Math.round(val * 1000) / 1000}</b><br>පියවරෙන් පියවර නැවත කරලා බලන්න. නිවැරදිද කියලා ඔබම පරීක්ෂා කරන්න!`;
+        } catch (_) {}
+      }
+      // 2) video request
+      if (/video|වීඩියෝ|වීඩියො/i.test(raw)) {
+        const u = videoSearchUrls(state.selectedSubject, "");
+        return `🎬 ${state.selectedSubject} පාඩමට වීඩියෝ මෙතැනින් බලන්න:<br>• <a class="underline font-bold" target="_blank" rel="noopener" href="${u.ytSi}">YouTube (සිංහල)</a><br>• <a class="underline font-bold" target="_blank" rel="noopener" href="${u.ytEn}">YouTube (English)</a><br>• <a class="underline font-bold" target="_blank" rel="noopener" href="${u.ggSi}">Google වීඩියෝ</a><br><span class="text-xs">වීඩියෝ බලන්න පෙර දෙමාපියන්ගේ අවසරය ගන්න.</span>`;
+      }
+      // 3) search the question bank
+      const stop = new Set(["කුමක්ද", "මොකක්ද", "කියන්නේ", "කියන්න", "යනු", "යන්නේ", "ගැන", "මොනවාද", "what", "is", "the", "of", "a", "an", "how", "do", "you", "say", "in", "me", "tell", "about"]);
+      const words = str => str.toLowerCase().split(/[\s,.?!'"()_\-:;/]+/).filter(Boolean);
+      const toks = words(raw).filter(t => t.length > 1 && !stop.has(t));
+      if (!toks.length) return "ඔබේ ප්‍රශ්නය ටිකක් විස්තර කරලා ලියන්න. උදා: 'අලියා කියන්නේ කුමක්ද?' හෝ '12 × 5'.";
+      const scored = state.questions.map(q => {
+        const qw = new Set(words(q.question));
+        const ow = new Set(words(`${q.options.A} ${q.options.B} ${q.options.C} ${q.options.D}`));
+        let score = 0;
+        toks.forEach(t => { if (qw.has(t)) score += 3; else if (ow.has(t)) score += 1; });
+        if (score && q.grade === state.selectedGrade) score += 1;
+        return { q, score };
+      }).filter(x => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, 2).filter((x, i, arr) => x.score >= arr[0].score * 0.8);
+      if (!scored.length) return "😊 මට ඒ ගැන පාසල් ප්‍රශ්න අතරින් පිළිතුරක් සොයාගන්න බැරි වුණා. වෙනත් වචන වලින් අහන්න, නැත්නම් විෂය තෝරලා 'ඉගෙනීම ආරම්භ කරන්න' බොත්තම ඔබන්න. 'වීඩියෝ' කියලා ලිව්වොත් වීඩියෝ සබැඳි දෙන්නම්.";
+      return scored.map(({ q }) => {
+        const right = q.options[q.correctAnswer];
+        return `📘 <b>${q.question}</b><br>✅ නිවැරදි පිළිතුර: <b>${q.correctAnswer}) ${right}</b>${q.explanation && !q.explanation.startsWith("නිවැරදි පිළිතුර") ? `<br>💡 ${q.explanation}` : ""}`;
+      }).join("<hr class='my-2 border-slate-300'>") + "<br><span class='text-xs'>මේ පිළිතුරු ලබාගත්තේ අපේ පාඩම් ප්‍රශ්න ගබඩාවෙනි.</span>";
+    }
+
     function renderAITeacher() {
       return `
         <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-100 shadow-sm flex flex-col h-[70vh]">
           <div class="p-4 border-b border-slate-100 flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
-            <div><h3 class="font-display font-bold">AI Teacher (Sinhala & English)</h3><p class="text-xs text-slate-500">Powered by Gemini API</p></div>
+            <div><h3 class="font-display font-bold">AI Teacher (Sinhala & English)</h3><p class="text-xs text-slate-500">${AI_TEACHER_URL ? "Powered by Gemini API" : "Built-in teacher • lesson questions, maths & videos"}</p></div>
           </div>
           <div class="flex-1 overflow-y-auto p-4 space-y-3">
             ${state.aiMessages.map(m => `
@@ -1304,6 +1584,7 @@
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Grade</label>
               <select id="prof-grade" class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-bold">
+                <option value="1" ${state.profile.grade == 1 ? "selected" : ""}>Grade 1</option>
                 <option value="3" ${state.profile.grade == 3 ? "selected" : ""}>Grade 3</option>
                 <option value="4" ${state.profile.grade == 4 ? "selected" : ""}>Grade 4</option>
               </select>
@@ -1379,7 +1660,7 @@
         <div class="space-y-6">
           <div class="bg-white rounded-3xl p-6 border border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-display text-2xl font-bold">Admin Portal • ${state.questions.length} Questions <span class="text-sm font-bold text-slate-500">(Grade 3: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 3).length} • Grade 4: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 4).length})</span></h2>
+              <h2 class="font-display text-2xl font-bold">Admin Portal • ${state.questions.length} Questions <span class="text-sm font-bold text-slate-500">(Grade 1: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 1).length} • Grade 3: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 3).length} • Grade 4: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 4).length})</span></h2>
               <p class="text-xs text-slate-500">Signed in as: <strong>${state.adminUser?.email || "Authenticated Admin"}</strong></p>
             </div>
             <div class="flex gap-2">
@@ -1400,7 +1681,7 @@
               <div class="flex flex-wrap gap-2">
                 <select onchange="app.setAdminFilter(this.value)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold">
                   <option value="ALL" ${state.adminFilterSubject==="ALL"?"selected":""}>All Subjects</option>
-                  ${[3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.adminFilterSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
+                  ${[1,3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.adminFilterSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
                 </select>
                 <input oninput="app.setAdminSearch(this.value)" value="${state.adminSearch}" placeholder="Search ID or question..." class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
               </div>
@@ -1424,7 +1705,7 @@
               <div class="flex gap-2">
                 <select onchange="app.setResultsSubject(this.value)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold">
                   <option value="ALL" ${state.resultsSubject==="ALL"?"selected":""}>All Subjects</option>
-                  ${[3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.resultsSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
+                  ${[1,3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.resultsSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
                 </select>
                 <button onclick="app.refreshQuizResults()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Refresh</button>
                 <button onclick="app.exportQuizResultsCSV()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Export CSV</button>
@@ -1518,6 +1799,24 @@
         if (kind === "retry") { this.startQuiz("mistakes", { subject }); return; }
         this.startQuiz("practice", { subject, size: 10, topic: "" });
       },
+      openVideos(subject, topic = "") {
+        const u = videoSearchUrls(subject || state.selectedSubject, topic);
+        const a = "block w-full text-center py-3 rounded-2xl font-bold text-sm";
+        openModal(`
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-display font-bold text-lg">🎬 පාඩම් වීඩියෝ</h3>
+            <button onclick="app.closeModal()" class="p-1 rounded-lg bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3 font-sinhala">${subject || state.selectedSubject}${topic ? " • " + topic : ""}<br>විනාඩි 4–20 අතර දිගැති වීඩියෝ පමණක් පෙන්වයි (කෙටි Shorts නැත). වීඩියෝ බලන්න පෙර දෙමාපියන්ගේ අවසරය ගන්න.</p>
+          <div class="space-y-2">
+            <a class="${a} bg-red-600 text-white" target="_blank" rel="noopener" href="${u.ytSi}">▶ YouTube – සිංහලෙන්</a>
+            <a class="${a} bg-red-50 text-red-700 border border-red-200" target="_blank" rel="noopener" href="${u.ytEn}">▶ YouTube – English</a>
+            <a class="${a} bg-blue-600 text-white" target="_blank" rel="noopener" href="${u.ggSi}">🔎 Google වීඩියෝ – සිංහලෙන්</a>
+            <a class="${a} bg-blue-50 text-blue-700 border border-blue-200" target="_blank" rel="noopener" href="${u.ggEn}">🔎 Google වීඩියෝ – English</a>
+          </div>
+        `);
+        if (window.lucide) window.lucide.createIcons();
+      },
       prevQuestion() {
         const qz = state.activeQuiz;
         if (qz && qz.index > 0) { qz.index--; renderCurrentPage(); }
@@ -1606,6 +1905,8 @@
         renderCurrentPage();
         try {
           if (!AI_TEACHER_URL) {
+            state.aiMessages.push({ role: "assistant", text: localTeacherReply(text) });
+          } else if (false) {
             state.aiMessages.push({ role: "assistant", text: "AI ගුරුතුමා තවම සකස් කර නැත. (Administrator ට AI_TEACHER_URL එක configure කිරීමට අවශ්‍යයි.)" });
           } else if (!auth || !auth.currentUser) {
             state.aiMessages.push({ role: "assistant", text: "AI ගුරුතුමා භාවිත කිරීමට database සම්බන්ධතාව අවශ්‍යයි. පසුව නැවත උත්සාහ කරන්න." });
@@ -1630,7 +1931,7 @@
         e.preventDefault();
         state.profile.name = document.getElementById("prof-name").value.trim() || "Student";
         state.profile.grade = parseInt(document.getElementById("prof-grade").value, 10) || 3;
-        state.selectedGrade = state.profile.grade === 4 ? 4 : 3;
+        state.selectedGrade = [1, 3, 4].includes(state.profile.grade) ? state.profile.grade : 3;
         const firstSubj2 = subjectsForGrade(state.selectedGrade)[0];
         if (firstSubj2) { state.selectedSubject = firstSubj2.name; state.selectedTopic = ""; }
         const saved = await saveCloudData();
