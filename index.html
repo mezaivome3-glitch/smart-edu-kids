@@ -995,6 +995,71 @@
     };
     // URL of the deployed aiTeacher Cloud Function. Leave empty until it is deployed.
     const AI_TEACHER_URL = "";
+    // Free Google Gemini key (https://aistudio.google.com/apikey). Paste it between the quotes.
+    // IMPORTANT: restrict the key to your website address in Google Cloud so nobody else can use it.
+    const GEMINI_API_KEY = "";
+    const GEMINI_MODEL = "gemini-flash-latest";
+    // Free Groq key (https://console.groq.com/keys) – works without a credit card.
+    const GROQ_API_KEY = "";
+    // Address of your Cloudflare Worker that holds the AI key safely (e.g. "https://smart-edu-ai.YOURNAME.workers.dev")
+    const AI_PROXY_URL = "https://silent-hall-91a5.mezaivome3.workers.dev";
+    const GROQ_MODELS = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"];
+    function teacherSystemPrompt() {
+      return `You are "SMART EDU KIDS AI Teacher", a kind, patient teacher for Sri Lankan primary school children (Grade ${state.profile.grade}). ` +
+        `Reply in the language the child uses (Sinhala script for Sinhala or Singlish questions, English for English questions). Use very simple words, short sentences, and a friendly tone with a few emojis. ` +
+        `Explain step by step, give a small example, and finish with one tiny practice question when it helps. Only help with school learning (Sinhala, Maths, Environment, English, Tamil, Buddhism, general knowledge for kids). ` +
+        `If asked for anything unsafe, personal, or unrelated to learning, kindly say you can only help with lessons. Never ask for personal information. Keep answers under 120 words.`;
+    }
+    async function askViaProxy(history, text) {
+      const messages = [{ role: "system", content: teacherSystemPrompt() }]
+        .concat(history.map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.text.replace(/<[^>]+>/g, " ") })))
+        .concat([{ role: "user", content: text }]);
+      const res = await fetch(AI_PROXY_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages }) });
+      if (!res.ok) throw new Error("proxy " + res.status);
+      const data = await res.json();
+      if (!data.reply) throw new Error("empty");
+      return data.reply;
+    }
+    async function askGroq(history, text) {
+      const messages = [{ role: "system", content: teacherSystemPrompt() }]
+        .concat(history.map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.text.replace(/<[^>]+>/g, " ") })))
+        .concat([{ role: "user", content: text }]);
+      let lastErr;
+      for (const model of GROQ_MODELS) {
+        try {
+          const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${GROQ_API_KEY}` },
+            body: JSON.stringify({ model, messages, temperature: 0.5, max_tokens: 500 })
+          });
+          if (!res.ok) throw new Error("groq " + res.status);
+          const data = await res.json();
+          const out = data.choices?.[0]?.message?.content || "";
+          if (!out) throw new Error("empty");
+          return out;
+        } catch (e) { lastErr = e; console.warn("Groq model failed:", model, e); }
+      }
+      throw lastErr;
+    }
+    const escapeHtml = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const formatAI = t => escapeHtml(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+    async function askGemini(history, text) {
+      const system = `You are "SMART EDU KIDS AI Teacher", a kind, patient teacher for Sri Lankan primary school children (Grade ${state.profile.grade}). ` +
+        `Reply in the language the child uses (Sinhala script for Sinhala or Singlish questions, English for English questions). Use very simple words, short sentences, and a friendly tone with a few emojis. ` +
+        `Explain step by step, give a small example, and finish with one tiny practice question when it helps. Only help with school learning (Sinhala, Maths, Environment, English, Tamil, Buddhism, general knowledge for kids). ` +
+        `If asked for anything unsafe, personal, or unrelated to learning, kindly say you can only help with lessons. Never ask for personal information. Keep answers under 120 words.`;
+      const contents = history.map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text.replace(/<[^>]+>/g, " ") }] }));
+      contents.push({ role: "user", parts: [{ text }] });
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.5, maxOutputTokens: 400 } })
+      });
+      if (!res.ok) throw new Error("gemini " + res.status);
+      const data = await res.json();
+      const out = data.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "";
+      if (!out) throw new Error("empty");
+      return out;
+    }
     let db = null;
     let auth = null;
     let storage = null;
@@ -1463,6 +1528,7 @@
           if (Number.isFinite(val)) return `🧮 ${raw} = <b>${Math.round(val * 1000) / 1000}</b><br>පියවරෙන් පියවර නැවත කරලා බලන්න. නිවැරදිද කියලා ඔබම පරීක්ෂා කරන්න!`;
         } catch (_) {}
       }
+      if (/^(ha|ok|okay|hi|hello|hey|ow|ඔව්|හරි|ආයුබෝවන්|thanks|thank you|ස්තූතියි)[\s!.]*$/i.test(raw)) return "😊 හරි! ඔයාට ඉගෙනගන්න ඕනේ පාඩමක් ගැන අහන්න. උදා: 'ඉර පායන්නේ කවදාද?', '12 × 5', නැත්නම් 'වීඩියෝ'.";
       // 2) video request
       if (/video|වීඩියෝ|වීඩියො/i.test(raw)) {
         const u = videoSearchUrls(state.selectedSubject, "");
@@ -1493,7 +1559,7 @@
         <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-100 shadow-sm flex flex-col h-[70vh]">
           <div class="p-4 border-b border-slate-100 flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
-            <div><h3 class="font-display font-bold">AI Teacher (Sinhala & English)</h3><p class="text-xs text-slate-500">${AI_TEACHER_URL ? "Powered by Gemini API" : "Built-in teacher • lesson questions, maths & videos"}</p></div>
+            <div><h3 class="font-display font-bold">AI Teacher (Sinhala & English)</h3><p class="text-xs text-slate-500">${AI_TEACHER_URL || GEMINI_API_KEY || GROQ_API_KEY || AI_PROXY_URL ? "Powered by AI" : "Built-in teacher • lesson questions, maths & videos"}</p></div>
           </div>
           <div class="flex-1 overflow-y-auto p-4 space-y-3">
             ${state.aiMessages.map(m => `
@@ -1904,7 +1970,16 @@
         inp.value = "";
         renderCurrentPage();
         try {
-          if (!AI_TEACHER_URL) {
+          const isPlainMath = /^[\d\s+\-*/().×÷xX]+$/.test(text) && /\d\s*[+\-*/×÷xX]\s*\d/.test(text);
+          if (!AI_TEACHER_URL && !isPlainMath && (AI_PROXY_URL || GROQ_API_KEY || GEMINI_API_KEY)) {
+            const hist = state.aiMessages.slice(1, -1).slice(-8);
+            try {
+              const reply = AI_PROXY_URL ? await askViaProxy(hist, text) : GROQ_API_KEY ? await askGroq(hist, text) : await askGemini(hist, text);
+              state.aiMessages.push({ role: "assistant", text: formatAI(reply) });
+            } catch (_) {
+              state.aiMessages.push({ role: "assistant", text: localTeacherReply(text) });
+            }
+          } else if (!AI_TEACHER_URL) {
             state.aiMessages.push({ role: "assistant", text: localTeacherReply(text) });
           } else if (false) {
             state.aiMessages.push({ role: "assistant", text: "AI ගුරුතුමා තවම සකස් කර නැත. (Administrator ට AI_TEACHER_URL එක configure කිරීමට අවශ්‍යයි.)" });
