@@ -167,10 +167,12 @@
         const b = document.getElementById("net-banner"); if (!b) return;
         if (!navigator.onLine) {
           wasOffline = true;
+          try { window.sfx && window.sfx("offline"); } catch (_) {}
           b.className = "net-banner net-off";
           b.innerHTML = '<span class="net-antenna">📡</span><span class="font-sinhala">ඉන්ටර්නෙට් සිග්නල් නැහැ • ප්‍රශ්න පුහුණුව දිගටම කරන්න පුළුවන්. AI ගුරුතුමා සහ වීඩියෝ සඳහා signal ඕනේ. ප්‍රගතිය save වීමට signal ඕනේ වෙන්න පුළුවන්.</span>';
         } else if (wasOffline) {
           wasOffline = false;
+          try { window.sfx && window.sfx("online"); } catch (_) {}
           b.className = "net-banner net-on";
           b.innerHTML = '<span>✅</span><span class="font-sinhala">ඉන්ටර්නෙට් නැවත ලැබුණා!</span>';
           setTimeout(() => { b.className = "net-banner net-hidden"; }, 2600);
@@ -1423,6 +1425,59 @@
       setTimeout(() => el.remove(), 3200);
     }
 
+    // ===== Sound effects (generated with WebAudio: no files, works offline) =====
+    let sfxOn = true, audioCtx = null;
+    try { sfxOn = localStorage.getItem("sek-sound") !== "off"; } catch (_) {}
+    function playSound(name) {
+      if (!sfxOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = audioCtx; if (ctx.state === "suspended") ctx.resume();
+        const tone = (freq, start, dur, type = "sine", vol = 0.18, slideTo) => {
+          const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + start;
+          o.type = type; o.frequency.setValueAtTime(freq, t);
+          if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+        };
+        switch (name) {
+          case "click": tone(620, 0, 0.06, "triangle", 0.09); break;
+          case "nav": tone(440, 0, 0.08, "sine", 0.1); tone(660, 0.07, 0.1, "sine", 0.1); break;
+          case "correct": tone(523, 0, 0.14, "sine", 0.2); tone(659, 0.11, 0.14, "sine", 0.2); tone(784, 0.22, 0.28, "sine", 0.2); break;
+          case "wrong": tone(220, 0, 0.18, "sawtooth", 0.12, 140); tone(150, 0.16, 0.25, "sawtooth", 0.12, 90); break;
+          case "levelup": [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.1, 0.2, "triangle", 0.2)); break;
+          case "finish": [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.14, 0.3, "sine", 0.2)); tone(1047, 0.6, 0.5, "sine", 0.2); break;
+          case "send": tone(500, 0, 0.07, "sine", 0.12, 800); break;
+          case "receive": tone(784, 0, 0.1, "sine", 0.12); tone(988, 0.09, 0.14, "sine", 0.12); break;
+          case "offline": tone(440, 0, 0.18, "square", 0.07, 300); tone(300, 0.18, 0.25, "square", 0.07, 200); break;
+          case "online": tone(400, 0, 0.1, "sine", 0.12); tone(600, 0.1, 0.1, "sine", 0.12); tone(800, 0.2, 0.2, "sine", 0.12); break;
+        }
+      } catch (_) {}
+    }
+    window.sfx = playSound;
+    document.addEventListener("click", ev => {
+      const btn = ev.target.closest && ev.target.closest("button, a");
+      if (!btn || btn.disabled) return;
+      if (btn.closest("#sound-toggle") || /answerQuestion|sendAIMessage/.test(btn.getAttribute("onclick") || "")) return;
+      playSound("click");
+    }, true);
+    function toggleSound() {
+      sfxOn = !sfxOn;
+      try { localStorage.setItem("sek-sound", sfxOn ? "on" : "off"); } catch (_) {}
+      const b = document.getElementById("sound-toggle"); if (b) b.textContent = sfxOn ? "🔊" : "🔇";
+      if (sfxOn) playSound("nav");
+    }
+    window.toggleSound = toggleSound;
+    (function () {
+      const b = document.createElement("button");
+      b.id = "sound-toggle"; b.type = "button"; b.setAttribute("aria-label", "Sound on/off");
+      b.textContent = sfxOn ? "🔊" : "🔇";
+      b.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:70;width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid #e2e8f0;box-shadow:0 4px 12px rgba(0,0,0,.15);font-size:20px;line-height:1;";
+      b.onclick = toggleSound;
+      document.body.appendChild(b);
+    })();
+
     function launchConfetti() {
       const emojis = ["⭐", "🎉", "✨", "🌟", "👏"];
       for (let i = 0; i < 8; i++) {
@@ -1585,16 +1640,80 @@
       }
     }
 
+    // ===== Avatars, per-grade levels =====
+    const AVATARS = [
+      { id: "lion", emoji: "🦁", name: "Leo", bg: "from-amber-400 to-orange-500" },
+      { id: "panda", emoji: "🐼", name: "Panda", bg: "from-slate-400 to-slate-600" },
+      { id: "fox", emoji: "🦊", name: "Foxy", bg: "from-orange-400 to-rose-500" },
+      { id: "unicorn", emoji: "🦄", name: "Unicorn", bg: "from-pink-400 to-purple-500" },
+      { id: "elephant", emoji: "🐘", name: "Ellie", bg: "from-sky-400 to-indigo-500" }
+    ];
+    const LEVEL_TITLES = ["Beginner", "Explorer", "Learner", "Achiever", "Champion", "Master", "Genius", "Legend"];
+    const avatarOf = id => AVATARS.find(a => a.id === id);
+    function gradeXpOf(g) { return (state.profile.gradeXp && state.profile.gradeXp[g]) || 0; }
+    function levelInfo(g = state.profile.grade) {
+      const xp = gradeXpOf(g);
+      const level = Math.floor(xp / 100) + 1;
+      return { level, xp, into: xp % 100, title: LEVEL_TITLES[Math.min(level, LEVEL_TITLES.length) - 1] };
+    }
+    function avatarHTML(size = "w-10 h-10", text = "text-xl") {
+      const pr = state.profile, a = avatarOf(pr.avatar);
+      if (pr.avatarUrl) return `<img src="${pr.avatarUrl}" class="${size} rounded-full object-cover" alt="Avatar" />`;
+      if (a) return `<div class="${size} ${text} rounded-full bg-gradient-to-tr ${a.bg} flex items-center justify-center shadow-md">${a.emoji}</div>`;
+      return `<div class="${size} ${text} rounded-full bg-gradient-to-tr from-amber-400 to-pink-500 flex items-center justify-center text-white font-bold shadow-md">${(pr.name || "S").charAt(0).toUpperCase()}</div>`;
+    }
+    function avatarPickerHTML(selected, handler) {
+      return `<div class="flex flex-wrap gap-3 justify-center">${AVATARS.map(a => `
+        <button type="button" onclick="${handler}('${a.id}')" class="flex flex-col items-center gap-1 p-2 rounded-2xl border-2 transition ${selected === a.id ? "border-indigo-600 bg-indigo-50 scale-105" : "border-slate-200 bg-white hover:border-indigo-300"}">
+          <span class="w-14 h-14 rounded-full bg-gradient-to-tr ${a.bg} flex items-center justify-center text-3xl shadow">${a.emoji}</span>
+          <span class="text-[11px] font-bold text-slate-600">${a.name}</span>
+        </button>`).join("")}</div>`;
+    }
+    function renderOnboarding() {
+      const ob = state._ob; let el = document.getElementById("onboarding");
+      if (!el) { el = document.createElement("div"); el.id = "onboarding"; el.style.cssText = "position:fixed;inset:0;z-index:90;overflow:auto;background:linear-gradient(135deg,#eef2ff,#fdf2f8);"; document.body.appendChild(el); }
+      el.innerHTML = `
+        <div class="min-h-full flex items-center justify-center p-4">
+          <div class="fb-in w-full max-w-lg bg-white rounded-[2rem] shadow-2xl border border-slate-100 p-6 md:p-8 space-y-6">
+            <div class="text-center">
+              <div class="text-5xl mb-2">🎓</div>
+              <h1 class="font-display text-3xl font-bold text-indigo-700">Welcome to SMART EDU KIDS</h1>
+              <p class="text-sm text-slate-500 mt-1">Set up your learner profile to get started.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">1. Your Name</label>
+              <input id="ob-name" value="${escapeHtml(ob.name)}" oninput="state_ob_name(this.value)" maxlength="30" placeholder="Enter your name" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-base font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-2">2. Select Your Grade</label>
+              <div class="grid grid-cols-4 gap-2">
+                ${[1, 2, 3, 4].map(g => `<button type="button" onclick="app.obPick('grade',${g})" class="py-3 rounded-2xl border-2 font-bold transition ${ob.grade === g ? "border-indigo-600 bg-indigo-600 text-white shadow-md" : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300"}">Grade ${g}</button>`).join("")}
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-2">3. Choose Your Avatar</label>
+              ${avatarPickerHTML(ob.avatar, "app.obPick.bind(null,'avatar')")}
+            </div>
+            <button type="button" onclick="app.finishOnboarding()" class="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-bold text-lg shadow-lg hover:bg-indigo-700">Let's Start Learning 🚀</button>
+            <p class="text-[11px] text-center text-slate-400">You can change these anytime in Profile Settings.</p>
+          </div>
+        </div>`;
+    }
+    window.state_ob_name = v => { state._ob.name = v; };
+
     function updateHeaderAndSidebar() {
       document.getElementById("sidebar-student-name").textContent = state.profile.name || "Student";
-      document.getElementById("sidebar-student-grade").textContent = `Grade ${state.profile.grade} • Level ${state.profile.level}`;
+      document.getElementById("sidebar-student-grade").textContent = `Grade ${state.profile.grade} • Level ${levelInfo().level} ${levelInfo().title}`;
       document.getElementById("sidebar-xp").textContent = state.profile.xp;
       document.getElementById("header-stars").textContent = state.profile.stars;
       document.getElementById("header-coins").textContent = state.profile.coins;
       document.getElementById("header-streak").textContent = `${state.profile.streak}d`;
       const av = document.getElementById("sidebar-avatar");
+      const avObj = avatarOf(state.profile.avatar);
       if (state.profile.avatarUrl) {
         av.innerHTML = `<img src="${state.profile.avatarUrl}" class="w-full h-full object-cover" alt="Avatar" />`;
+      } else if (avObj) {
+        av.innerHTML = `<span style="font-size:22px;line-height:1">${avObj.emoji}</span>`;
       } else {
         av.textContent = (state.profile.name || "S").charAt(0).toUpperCase();
       }
@@ -1663,8 +1782,19 @@
     function renderDashboard() {
       const p = state.profile;
       const accuracy = p.totalAnswered ? Math.round((p.totalCorrect / p.totalAnswered) * 100) : 0;
+      const li = levelInfo();
       return `
         <div class="space-y-6">
+          <div class="rounded-3xl p-5 md:p-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg flex flex-wrap items-center gap-4">
+            ${avatarHTML("w-16 h-16", "text-4xl")}
+            <div class="flex-1 min-w-[180px]">
+              <p class="font-display text-2xl font-bold">${escapeHtml(p.name || "Student")}</p>
+              <p class="text-sm text-indigo-100 font-bold">Grade ${p.grade} • Level ${li.level} — ${li.title}</p>
+              <div class="mt-2 h-2.5 bg-white/25 rounded-full overflow-hidden"><div class="h-full bg-amber-300 rounded-full transition-all duration-500" style="width:${li.into}%"></div></div>
+              <p class="text-[11px] text-indigo-100 mt-1">${li.into}/100 XP to Level ${li.level + 1}</p>
+            </div>
+            <div class="text-center bg-white/15 rounded-2xl px-5 py-2"><p class="text-[11px] font-bold text-indigo-100">LEVEL</p><p class="font-display text-4xl font-bold">${li.level}</p></div>
+          </div>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm"><p class="text-xs font-bold text-slate-400">XP Points</p><p class="font-display text-3xl font-bold text-indigo-700">${p.xp}</p></div>
             <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm"><p class="text-xs font-bold text-slate-400">Questions Answered</p><p class="font-display text-3xl font-bold text-emerald-600">${p.totalAnswered}</p></div>
@@ -1942,6 +2072,7 @@
 
     async function teacherAsk(text) {
       const hist = state.aiMessages.filter(m => !m.typing).slice(1).slice(-8);
+      playSound("send");
       state.aiMessages.push({ role: "user", text: escapeHtml(text) });
       state.aiMessages.push({ role: "assistant", typing: true, text: '<span class="typing-dots"><i></i><i></i><i></i></span>' });
       renderCurrentPage();
@@ -1979,6 +2110,7 @@
       }
       state.aiMessages = state.aiMessages.filter(m => !m.typing);
       state.aiMessages.push({ role: "assistant", text: reply });
+      playSound("receive");
       renderCurrentPage();
     }
 
@@ -1996,12 +2128,7 @@
               </div>
             `).join("")}
           </div>
-          <div class="px-3 pt-2 flex flex-wrap gap-2 border-t border-slate-100">
-            <button onclick="app.teacherQuick('weak')" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">📚 මගේ දුර්වල තැන්</button>
-            <button onclick="app.teacherQuick('practice')" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">✏️ පුහුණු ප්‍රශ්න දෙන්න</button>
-            <button onclick="app.teacherQuick('video')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-bold">🎬 වීඩියෝ</button>
-          </div>
-          <form onsubmit="app.sendAIMessage(event)" class="p-3 flex gap-2">
+          <form onsubmit="app.sendAIMessage(event)" class="p-3 border-t border-slate-100 flex gap-2">
             <input id="ai-input" placeholder="Ask a question in Sinhala or English..." class="flex-1 rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-sinhala" required />
             <button type="submit" class="px-5 py-2.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm">Send</button>
           </form>
@@ -2090,7 +2217,11 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Profile Picture (PNG/JPG, max 2MB)</label>
+              <label class="block text-xs font-bold text-slate-500 mb-2">Choose Avatar</label>
+              ${avatarPickerHTML(state.profile.avatarUrl ? "" : state.profile.avatar, "app.pickAvatar")}
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Or upload your own picture (PNG/JPG, max 2MB)</label>
               <input type="file" accept="image/png,image/jpeg,image/webp" onchange="app.uploadAvatar(event)" class="w-full text-xs" />
             </div>
             <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold">Save Profile</button>
@@ -2267,6 +2398,7 @@
 
     window.app = {
       navigate(page) {
+        playSound("nav");
         if (page === "admin") {
           window.location.hash = "admin-portal";
         }
@@ -2361,11 +2493,17 @@
           state.profile.xp += 10;
           state.profile.stars += 1;
           state.profile.coins += 5;
-          state.profile.level = Math.floor(state.profile.xp / 100) + 1;
+          const oldLevel = levelInfo().level;
+          state.profile.gradeXp = state.profile.gradeXp || {};
+          state.profile.gradeXp[q.grade] = gradeXpOf(q.grade) + 10;
+          state.profile.level = levelInfo().level;
           state.profile.mistakesIds = state.profile.mistakesIds.filter(id => id !== q.id);
           launchConfetti();
+          playSound("correct");
+          if (levelInfo().level > oldLevel) setTimeout(() => playSound("levelup"), 450);
         } else {
           if (!state.profile.mistakesIds.includes(q.id)) state.profile.mistakesIds.push(q.id);
+          playSound("wrong");
         }
         saveCloudData();
         renderCurrentPage();
@@ -2383,6 +2521,7 @@
             correctAnswer: q.correctAnswer, isCorrect: !!qz.answers[i]?.isCorrect, explanation: q.explanation
           }));
           const pct = Math.round((correct / total) * 100);
+          playSound("finish");
           state.lastResult = {
             subject: qz.subject, total, correct, percentage: pct,
             reviewItems, date: new Date().toLocaleDateString()
@@ -2422,6 +2561,21 @@
         const text = `මේ ප්‍රශ්නය මට සරලව තේරුම් කරලා දෙන්න: "${q.question}" A) ${q.options.A} B) ${q.options.B} C) ${q.options.C} D) ${q.options.D}. නිවැරදි පිළිතුර ${q.correctAnswer}) ${q.options[q.correctAnswer]}. ඒක හරි වෙන්නේ ඇයි?`;
         state.currentPage = "ai-teacher";
         teacherAsk(text);
+      },
+      obPick(kind, v) { state._ob[kind] = v; playSound("click"); renderOnboarding(); },
+      pickAvatar(id) { state.profile.avatar = id; state.profile.avatarUrl = ""; saveCloudData(); renderCurrentPage(); },
+      async finishOnboarding() {
+        const ob = state._ob;
+        const name = (ob.name || "").trim();
+        if (!name) { showToast("Please enter your name.", "error"); playSound("wrong"); const i = document.getElementById("ob-name"); if (i) i.focus(); return; }
+        state.profile.name = name; state.profile.grade = ob.grade; state.profile.avatar = ob.avatar; state.profile.onboarded = true;
+        state.selectedGrade = ob.grade;
+        const f = subjectsForGrade(ob.grade)[0]; if (f) { state.selectedSubject = f.name; state.selectedTopic = ""; }
+        const el = document.getElementById("onboarding"); if (el) el.remove();
+        playSound("levelup");
+        saveCloudData();
+        state.currentPage = "dashboard";
+        renderCurrentPage();
       },
       async saveProfile(e) {
         e.preventDefault();
@@ -2711,6 +2865,17 @@
       await initFirebase();
       recordActivity("student_session_start", state.profile.name);
       syncHashRoute();
+      renderCurrentPage();
+      // First-time welcome / profile setup
+      const pr = state.profile;
+      state.profile.gradeXp = pr.gradeXp || (pr.xp > 0 ? { [pr.grade]: pr.xp } : {});
+      if (!pr.onboarded) {
+        if (pr.xp > 0 || (pr.name && pr.name !== "Student")) { pr.onboarded = true; }
+        else if (window.location.hash !== "#admin-portal") {
+          state._ob = { name: "", grade: 3, avatar: "lion" };
+          renderOnboarding();
+        }
+      }
       renderCurrentPage();
     })();
   </script>
