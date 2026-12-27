@@ -36,6 +36,33 @@
       0% { transform: scale(0.5) translateY(0); opacity: 1; }
       100% { transform: scale(1.6) translateY(-48px); opacity: 0; }
     }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    @keyframes popIn { 0% { opacity: 0; transform: scale(.92); } 60% { transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes shakeX { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+    @keyframes glowGreen { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.55); } 100% { box-shadow: 0 0 0 14px rgba(16,185,129,0); } }
+    @keyframes dotBounce { 0%,80%,100% { transform: translateY(0); opacity: .4; } 40% { transform: translateY(-5px); opacity: 1; } }
+    @keyframes slideDown { from { transform: translate(-50%, -120%); } to { transform: translate(-50%, 0); } }
+    @keyframes antenna { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: .55; } }
+    .page-anim > * { animation: fadeUp .45s ease both; }
+    .page-anim .stagger > * { animation: fadeUp .5s ease both; }
+    .page-anim .stagger > *:nth-child(1) { animation-delay: .04s; } .page-anim .stagger > *:nth-child(2) { animation-delay: .10s; }
+    .page-anim .stagger > *:nth-child(3) { animation-delay: .16s; } .page-anim .stagger > *:nth-child(4) { animation-delay: .22s; }
+    .page-anim .stagger > *:nth-child(5) { animation-delay: .28s; } .page-anim .stagger > *:nth-child(6) { animation-delay: .34s; }
+    .page-anim .stagger > *:nth-child(n+7) { animation-delay: .40s; }
+    .ans-correct { animation: popIn .45s ease both, glowGreen .8s ease-out; }
+    .ans-wrong { animation: shakeX .45s ease both; }
+    .fb-in { animation: popIn .4s ease both; }
+    .msg-in { animation: fadeUp .3s ease both; }
+    button:not(:disabled):active { transform: scale(.97); }
+    .typing-dots { display: inline-flex; gap: 4px; padding: 2px 0; }
+    .typing-dots i { width: 7px; height: 7px; border-radius: 50%; background: #6366f1; display: block; animation: dotBounce 1.1s infinite; }
+    .typing-dots i:nth-child(2) { animation-delay: .15s; } .typing-dots i:nth-child(3) { animation-delay: .3s; }
+    .net-banner { position: fixed; top: 10px; left: 50%; z-index: 80; max-width: 94vw; padding: 10px 16px; border-radius: 18px; font-weight: 800; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.18); animation: slideDown .45s ease both; display: flex; gap: 8px; align-items: center; }
+    .net-banner.net-off { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .net-banner.net-on { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+    .net-banner.net-hidden { display: none; }
+    .net-antenna { display: inline-block; animation: antenna 1.2s infinite; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
     .confetti-burst {
       position: fixed;
       pointer-events: none;
@@ -46,6 +73,7 @@
   </style>
 </head>
 <body class="text-slate-800 antialiased">
+  <div id="net-banner" class="net-banner net-hidden" role="status"></div>
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
   <div class="flex min-h-screen">
@@ -57,7 +85,7 @@
           </div>
           <div>
             <h1 class="font-display font-bold text-lg leading-tight text-indigo-950">SMART EDU KIDS</h1>
-            <p class="text-[11px] font-bold tracking-wider uppercase text-emerald-600">Sri Lanka • Grades 1, 3 &amp; 4</p>
+            <p class="text-[11px] font-bold tracking-wider uppercase text-emerald-600">Sri Lanka • Grades 1 – 4</p>
           </div>
         </div>
         <button onclick="app.toggleSidebar(false)" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100">
@@ -89,7 +117,7 @@
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
           <div>
-            <p id="header-sync-text" class="text-xs font-bold text-slate-500">Local Mode • Grade 1 (200) + Grade 3 (300) + Grade 4 (200) Questions Ready</p>
+            <p id="header-sync-text" class="text-xs font-bold text-slate-500">Local Mode • Grades 1–4 • 950 Questions Ready</p>
           </div>
         </div>
         <div class="flex items-center gap-2 sm:gap-3">
@@ -133,6 +161,23 @@
         try { await deferred.userChoice; } catch (_) {}
         deferred = null; if (btn()) btn().classList.add("hidden");
       };
+      // ===== No-signal notice =====
+      let wasOffline = false;
+      function netUpdate() {
+        const b = document.getElementById("net-banner"); if (!b) return;
+        if (!navigator.onLine) {
+          wasOffline = true;
+          b.className = "net-banner net-off";
+          b.innerHTML = '<span class="net-antenna">📡</span><span class="font-sinhala">ඉන්ටර්නෙට් සිග්නල් නැහැ • ප්‍රශ්න පුහුණුව දිගටම කරන්න පුළුවන්. AI ගුරුතුමා සහ වීඩියෝ සඳහා signal ඕනේ. ප්‍රගතිය save වීමට signal ඕනේ වෙන්න පුළුවන්.</span>';
+        } else if (wasOffline) {
+          wasOffline = false;
+          b.className = "net-banner net-on";
+          b.innerHTML = '<span>✅</span><span class="font-sinhala">ඉන්ටර්නෙට් නැවත ලැබුණා!</span>';
+          setTimeout(() => { b.className = "net-banner net-hidden"; }, 2600);
+        }
+      }
+      window.addEventListener("offline", netUpdate); window.addEventListener("online", netUpdate);
+      window.addEventListener("load", netUpdate);
       if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
         window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
       }
@@ -155,6 +200,11 @@
       { id: "g1-env", name: "Grade 1 Environment", si: "පරිසරය", grade: 1, color: "from-emerald-500 to-teal-600", icon: "sprout" },
       { id: "g1-tamil", name: "Grade 1 Tamil", si: "දෙමළ", grade: 1, color: "from-cyan-500 to-sky-600", icon: "globe" },
       { id: "g1-english", name: "Grade 1 English", si: "ඉංග්‍රීසි", grade: 1, color: "from-violet-500 to-purple-600", icon: "languages" },
+      { id: "g2-sinhala", name: "Grade 2 Sinhala", si: "සිංහල", grade: 2, color: "from-rose-500 to-pink-600", icon: "book-open-text" },
+      { id: "g2-tamil", name: "Grade 2 Tamil", si: "දෙමළ", grade: 2, color: "from-cyan-500 to-sky-600", icon: "globe" },
+      { id: "g2-math", name: "Grade 2 Mathematics", si: "ගණිතය", grade: 2, color: "from-blue-500 to-indigo-600", icon: "calculator" },
+      { id: "g2-env", name: "Grade 2 Environment", si: "පරිසරය", grade: 2, color: "from-emerald-500 to-teal-600", icon: "sprout" },
+      { id: "g2-buddhism", name: "Grade 2 Buddhism", si: "බුද්ධ ධර්මය", grade: 2, color: "from-amber-500 to-orange-600", icon: "flower-2" },
       { id: "g4-sinhala", name: "Grade 4 Sinhala", si: "සිංහල", grade: 4, color: "from-rose-500 to-pink-600", icon: "book-open-text" },
       { id: "g4-math", name: "Grade 4 Mathematics", si: "ගණිතය", grade: 4, color: "from-blue-500 to-indigo-600", icon: "calculator" },
       { id: "g4-buddhism", name: "Grade 4 Buddhism", si: "බුද්ධ ධර්මය", grade: 4, color: "from-amber-500 to-orange-600", icon: "flower-2" },
@@ -931,6 +981,274 @@
     `, [[1, 17, "Greetings & Words"], [18, 31, "Numbers, Colours & Animals"], [32, 50, "Things Around Me"]], [], {});
     // G1-DATA-END
 
+    // G2-DATA-START (Grade 2: Sinhala, Tamil, Mathematics, Environment, Buddhism – 250 questions)
+    const RAW_G2_SINHALA = parseG4(`
+      සිංහල හෝඩියේ මුල් අකුර කුමක්ද? | අ | ක | ම | ස | A
+      ‘අම්මා’ යන වචනයේ මුල් අකුර කුමක්ද? | අ | ආ | ඉ | උ | A
+      ‘මල’ යන වචනයේ අකුරු ගණන කීයද? | 2 | 3 | 4 | 5 | A
+      ‘ගස’ යන වචනයේ මුල් අකුර කුමක්ද? | ග | ස | අ | ම | A
+      ‘පොත’ යන වචනයේ අවසාන අකුර කුමක්ද? | ප | ො | ත | ක | C
+      ‘අලියා’ යන වචනයෙන් කියවෙන්නේ කුමන සතෙකුද? | අලියා | බල්ලා | මාළුවා | කුරුල්ලා | A
+      ‘මල්’ යන්නෙහි ඒකවචනය කුමක්ද? | මල | මල්ලා | මලක්ක | මල් | A
+      ‘ළමයා’ යන වචනයේ බහුවචනය කුමක්ද? | ළමයි | ළමයා | ළමිය | ළමක | A
+      ‘දුවයි’ යන වචනයෙන් කියවෙන්නේ කුමක්ද? | ක්‍රියාවක් | සතෙක් | වර්ණයක් | ආහාරයක් | A
+      ‘රතු’ යනු කුමක්ද? | වර්ණයක් | සතෙක් | ගසක් | ආහාරයක් | A
+      ‘අහස’ යන වචනයට ගැළපෙන රූපය කුමක්ද? | අහස | පොත | පුටුව | මාළු | A
+      ‘කුරුල්ලා’ යන වචනයේ මුල් අකුර කුමක්ද? | ක | ර | ල | අ | A
+      ‘ගෙදර’ යන්නට සමාන අර්ථයක් ඇති වචනය කුමක්ද? | නිවස | පාසල | වෙළඳසැල | වත්ත | A
+      ‘විශාල’ යන්නෙහි විරුද්ධ පදය කුමක්ද? | කුඩා | දිග | උස | බර | A
+      ‘උදේ’ යන්නෙහි විරුද්ධ පදය කුමක්ද? | රාත්‍රිය | දවල් | සවස | අලුයම | A
+      ‘මම පාසල් යමි.’ වාක්‍යයේ අවසානයේ යෙදෙන ලකුණ කුමක්ද? | තිත | කොමාව | ප්‍රශ්නාර්ථය | උද්ධෘතය | A
+      ප්‍රශ්නයක් අවසානයේ යෙදෙන ලකුණ කුමක්ද? | ප්‍රශ්නාර්ථය | තිත | කොමාව | තිත් දෙක | A
+      ‘අම්මා බත් උයයි.’ වාක්‍යයේ ක්‍රියාව කුමක්ද? | උයයි | අම්මා | බත් | වාක්‍යය | A
+      ‘නිල් අහස’ යන යෙදුමේ වර්ණය කුමක්ද? | නිල් | රතු | කහ | කොළ | A
+      ‘මී පැණි’ සාදන්නේ කුමන සතාද? | මී මැස්සා | සමනලයා | බල්ලා | ගවයා | A
+      ‘කෑම’ යන වචනයෙන් අදහස් වන්නේ කුමක්ද? | ආහාරය | ඇඳුම | සෙල්ලම | පොත | A
+      ‘අත්’ යන්නෙහි ඒකවචනය කුමක්ද? | අත | අත්තු | අතක්ක | අතා | A
+      ‘ගුරුතුමා’ යන වචනයෙන් අදහස් වන්නේ කවුද? | ගුරුවරයා | වෛද්‍යවරයා | ගොවියා | රියදුරා | A
+      ‘පිරිසිදු’ යන්නෙහි විරුද්ධ පදය කුමක්ද? | අපිරිසිදු | ලස්සන | සුදු | මෘදු | A
+      ‘සතුටු’ යන්නට විරුද්ධ පදය කුමක්ද? | දුක් | සිනහව | ප්‍රීතිය | සතුට | A
+      ‘අපි’ යන වචනයෙන් අදහස් වන්නේ කුමක්ද? | බොහෝ දෙනා | එක් අයෙක් | සතෙක් | වස්තුවක් | A
+      ‘ඔහු’ යන වචනයෙන් අදහස් වන්නේ කවුද? | පිරිමි පුද්ගලයෙක් | ගැහැණු පුද්ගලයෙක් | සතුන් | ගස් | A
+      ‘ඇය’ යන වචනයෙන් අදහස් වන්නේ කවුද? | ගැහැණු පුද්ගලයෙක් | පිරිමි පුද්ගලයෙක් | ගසක් | පොතක් | A
+      ‘පාසල’ යන්නේ අපි කරන්නේ කුමක්ද? | ඉගෙනීම | නිදාගැනීම | පිහිනීම | ඉවුම් පිහුම් | A
+      ‘පොත’ භාවිත කරන්නේ කුමකටද? | කියවීමට | කෑමට | ඇඳීමට | පිහීමට | A
+      ‘කොළ’ යන වචනයෙන් අදහස් විය හැක්කේ කුමක්ද? | ගසේ පත්‍රය | ගල | වතුර | ගින්න | A
+      ‘දුවන’ සතෙකු තෝරන්න. | අශ්වයා | මාළුවා | ගොළුබෙල්ලා | කැස්බෑවා | A
+      ‘පියාඹන’ සතෙකු තෝරන්න. | කුරුල්ලා | ගවයා | බල්ලා | එළුවා | A
+      ‘කියවයි’ යන වචනයේ මුල් අකුර කුමක්ද? | ක | ය | ව | යි | A
+      ‘අකුරු’ ඉගෙන ගන්නේ කොහේද? | පාසලේ | වෙළඳසැලේ | රෝහලේ | ක්‍රීඩා පිටියේ | A
+      ‘හිරු’ පායන්නේ කුමන දිශාවෙන්ද? | නැගෙනහිර | බටහිර | උතුර | දකුණ | A
+      ‘වැස්ස’ සමඟ සම්බන්ධ වන්නේ කුමක්ද? | වලාකුළු | ගල් | ගිනි | වැලි | A
+      ‘මල්ලි’ යනු කාගේ සම්බන්ධතාවයක්ද? | සහෝදරයා | ගුරුවරයා | අසල්වැසියා | වෛද්‍යවරයා | A
+      ‘අක්කා’ යනු කාගේ සම්බන්ධතාවයක්ද? | සහෝදරිය | මව | ගුරුවරිය | නැන්දා | A
+      ‘කළු’ යන්නට විරුද්ධ වර්ණය කුමක්ද? | සුදු | නිල් | රතු | කොළ | A
+      ‘දිග’ යන්නට විරුද්ධ පදය කුමක්ද? | කෙටි | උස | විශාල | බර | A
+      ‘ඉක්මනින්’ යන්නට විරුද්ධ අර්ථය කුමක්ද? | සෙමින් | හොඳින් | ඉහළින් | පහළින් | A
+      ‘අපි පිරිසිදුව සිටිමු.’ මෙය කුමක්ද? | වාක්‍යයක් | අකුරක් | වචනයක් | සතෙක් | A
+      ‘කමල්’ යනු කුමක්ද? | පුද්ගල නාමයක් | සතෙකුගේ නමක් | වර්ණයක් | ක්‍රියාවක් | A
+      ‘බල්ලා බුරයි.’ වාක්‍යයේ සතා කවුද? | බල්ලා | බුරයි | වාක්‍යය | ගෙදර | A
+      ‘මාළු’ ජීවත් වන්නේ කොහේද? | ජලයේ | ගසක | අහසේ | ගෙදර වහලේ | A
+      ‘පෑන’ භාවිත කරන්නේ කුමකටද? | ලිවීමට | කෑමට | ඇවිදීමට | සෙල්ලම් කිරීමට | A
+      ‘සඳ’ පෙනෙන්නේ බොහෝ විට කවදාද? | රාත්‍රියේ | දහවල් | උදේ පමණක් | වැස්සේ පමණක් | A
+      ‘ස්තුතියි’ කියන්නේ කුමන අවස්ථාවකද? | උදව් ලැබුණු විට | කෝප වූ විට | නිදාගන්නා විට | දුවන විට | A
+      ‘සමාවෙන්න’ කියන්නේ කුමන අවස්ථාවකද? | වරදක් වූ විට | කෑම කන විට | දුවන විට | නිදාගන්නා විට | A
+    `, [[1, 15, "අකුරු හා වචන"], [16, 30, "වාක්‍ය, සමාන හා විරුද්ධ පද"], [31, 50, "අවට ලෝකය හා සම්බන්ධතා"]], [], {"11": true});
+
+    const RAW_G2_TAMIL = parseG4(`
+      தமிழ் உயிரெழுத்துகள் எத்தனை? | 12 | 10 | 18 | 20 | A
+      தமிழ் மெய்யெழுத்துகள் எத்தனை? | 18 | 12 | 10 | 24 | A
+      அ என்ற எழுத்து எந்த வகையைச் சேர்ந்தது? | உயிரெழுத்து | மெய்யெழுத்து | எண் | சொல் | A
+      க என்ற எழுத்து எந்த வகையைச் சேர்ந்தது? | மெய்யெழுத்து | உயிரெழுத்து | எண் | நிறம் | A
+      ‘அம்மா’ என்பதன் பொருள் என்ன? | தாய் | தந்தை | அண்ணன் | தங்கை | A
+      ‘அப்பா’ என்பதன் பொருள் என்ன? | தந்தை | தாய் | பாட்டி | ஆசிரியர் | A
+      ‘வணக்கம்’ எப்போது கூறுகிறோம்? | சந்திக்கும் போது | உறங்கும் போது | உண்ணும் போது | ஓடும் போது | A
+      ‘நன்றி’ என்பதன் பொருள் என்ன? | உதவிக்கு பாராட்டு | கோபம் | துக்கம் | பயம் | A
+      ‘பூ’ என்றால் என்ன? | மலர் | மரம் | கல் | நீர் | A
+      ‘மரம்’ எங்கே வளரும்? | நிலத்தில் | வானத்தில் | நீருக்குள் மட்டும் | வீட்டுக்குள் மட்டும் | A
+      ‘நாய்’ என்ன ஒலி எழுப்பும்? | குரைக்கும் | மியாவ் | கூவும் | கரையும் | A
+      ‘பூனை’ என்ன ஒலி எழுப்பும்? | மியாவ் | குரைக்கும் | கூவும் | பேசும் | A
+      ‘சூரியன்’ எப்போது உதிக்கும்? | காலையில் | நள்ளிரவில் | மாலையில் மட்டும் | எப்போதும் இல்லை | A
+      ‘நிலா’ எப்போது தெரியும்? | இரவில் | காலையில் மட்டும் | மதியத்தில் மட்டும் | மழையில் மட்டும் | A
+      ‘நீர்’ குடிக்க பயன்படுவது எது? | தண்ணீர் | மணல் | கல் | மரம் | A
+      ‘பள்ளி’ செல்லும் இடம் எது? | கல்வி கற்க | மருத்துவம் பெற | பொருள் வாங்க | விளையாட்டு மட்டும் | A
+      ‘புத்தகம்’ எதற்குப் பயன்படும்? | படிக்க | சமைக்க | ஓட | குளிக்க | A
+      ‘பேனா’ எதற்குப் பயன்படும்? | எழுத | குடிக்க | சாப்பிட | தூங்க | A
+      ‘சிவப்பு’ என்பது என்ன? | நிறம் | விலங்கு | உணவு | இடம் | A
+      ‘பச்சை’ நிறத்தில் இருப்பது எது? | இலை | பால் | நிலா | கரி | A
+      ‘ஒன்று’ என்பதற்கான எண் எது? | 1 | 2 | 3 | 4 | A
+      ‘இரண்டு’ என்பதற்கான எண் எது? | 2 | 1 | 3 | 5 | A
+      ‘மூன்று’ என்பதற்கான எண் எது? | 3 | 2 | 4 | 6 | A
+      ‘நான்கு’ என்பதற்கான எண் எது? | 4 | 3 | 5 | 7 | A
+      ‘ஐந்து’ என்பதற்கான எண் எது? | 5 | 4 | 6 | 8 | A
+      ‘கண்’ எதற்குப் பயன்படும்? | பார்க்க | கேட்க | மணம் அறிய | நடக்க | A
+      ‘காது’ எதற்குப் பயன்படும்? | கேட்க | பார்க்க | சுவைக்க | எழுத | A
+      ‘மூக்கு’ எதற்குப் பயன்படும்? | மணம் அறிய | கேட்க | நடக்க | படிக்க | A
+      ‘வாய்’ எதற்குப் பயன்படும்? | பேசவும் உண்ணவும் | நடக்க | பார்க்க | எழுத | A
+      ‘கை’ எதற்குப் பயன்படும்? | பிடிக்க | கேட்க | மணம் அறிய | பார்க்க | A
+      ‘கால்’ எதற்குப் பயன்படும்? | நடக்க | எழுத | கேட்க | சுவைக்க | A
+      ‘பால்’ தரும் விலங்கு எது? | பசு | காகம் | மீன் | பாம்பு | A
+      நீரில் வாழும் உயிரினம் எது? | மீன் | குதிரை | கோழி | பூனை | A
+      பறக்கும் பறவை எது? | கிளி | பசு | நாய் | ஆடு | A
+      ‘பெரியது’ என்பதன் எதிர்ச்சொல் எது? | சிறியது | உயரம் | நீளம் | அகலம் | A
+      ‘மேல்’ என்பதன் எதிர்ச்சொல் எது? | கீழ் | உயர் | அருகில் | முன் | A
+      ‘பகல்’ என்பதன் எதிர்ச்சொல் எது? | இரவு | காலை | மாலை | நண்பகல் | A
+      ‘சூடு’ என்பதன் எதிர்ச்சொல் எது? | குளிர் | வெப்பம் | வெயில் | நெருப்பு | A
+      ‘ஒரு’ என்பதன் பன்மை எது? | பல | ஒன்று | இரண்டு | பூஜ்ஜியம் | A
+      ஆசிரியர் எங்கு கற்பிப்பார்? | பள்ளியில் | கடலில் | காட்டில் | விமானத்தில் | A
+      மருத்துவர் எங்கு பணிபுரிவார்? | மருத்துவமனையில் | வயலில் | கடையில் | விளையாட்டு மைதானத்தில் | A
+      விவசாயி என்ன செய்வார்? | பயிர் செய்கிறார் | பாடம் நடத்துகிறார் | வண்டி ஓட்டுகிறார் | மருத்துவம் செய்கிறார் | A
+      ‘நல்ல’ என்பதன் எதிர்ச்சொல் எது? | கெட்ட | அழகான | சிறிய | புதிய | A
+      காலை உணவு எப்போது சாப்பிடுகிறோம்? | காலையில் | நள்ளிரவில் | மாலையில் மட்டும் | தூங்கும்போது | A
+      பற்களை எதனால் சுத்தம் செய்கிறோம்? | பல் துலக்கி | கல்லால் | மணலால் | காகிதத்தால் | A
+      சாலையை கடக்கும் போது எதைப் பார்க்க வேண்டும்? | இருபுறமும் | வானத்தை மட்டும் | பின்னால் மட்டும் | கண்களை மூடி | A
+      மழை பெய்யும்போது எதைப் பயன்படுத்தலாம்? | குடை | விசிறி | கண்ணாடி | புத்தகம் | A
+      ‘நன்றி’ சொல்லுவது எப்படிப்பட்ட பழக்கம்? | நல்ல பழக்கம் | கெட்ட பழக்கம் | ஆபத்தான பழக்கம் | தேவையற்றது | A
+      நாம் உணவை எப்படிச் சாப்பிட வேண்டும்? | கைகளை கழுவி | கைகளை கழுவாமல் | ஓடிக்கொண்டு | தூங்கிக்கொண்டு | A
+      தமிழ் மொழியில் எழுதப் பயன்படுவது எது? | எழுத்துகள் | எண்கள் மட்டும் | படங்கள் மட்டும் | குறிகள் மட்டும் | A
+    `, [[1, 8, "අකුරු හා මූලික වචන"], [9, 31, "වචන, සංඛ්‍යා හා ශරීර අංග"], [32, 50, "සතුන්, විරුද්ධ පද හා දෛනික ජීවිතය"]], [], {"39": true});
+
+    const RAW_G2_MATH = parseG4(`
+      1 + 1 = ? | 1 | 2 | 3 | 4 | B
+      2 + 3 = ? | 4 | 5 | 6 | 7 | B
+      4 + 2 = ? | 5 | 6 | 7 | 8 | B
+      5 + 5 = ? | 8 | 9 | 10 | 11 | C
+      7 + 1 = ? | 7 | 8 | 9 | 10 | B
+      6 + 3 = ? | 8 | 9 | 10 | 11 | B
+      10 + 2 = ? | 11 | 12 | 13 | 14 | B
+      8 + 4 = ? | 10 | 11 | 12 | 13 | C
+      9 + 5 = ? | 12 | 13 | 14 | 15 | C
+      12 + 3 = ? | 14 | 15 | 16 | 17 | B
+      3 - 1 = ? | 1 | 2 | 3 | 4 | B
+      5 - 2 = ? | 2 | 3 | 4 | 5 | B
+      8 - 3 = ? | 4 | 5 | 6 | 7 | B
+      10 - 5 = ? | 4 | 5 | 6 | 7 | B
+      9 - 4 = ? | 3 | 4 | 5 | 6 | C
+      12 - 2 = ? | 8 | 9 | 10 | 11 | C
+      15 - 5 = ? | 9 | 10 | 11 | 12 | B
+      14 - 4 = ? | 8 | 9 | 10 | 11 | C
+      20 - 10 = ? | 5 | 10 | 15 | 20 | B
+      17 - 7 = ? | 8 | 9 | 10 | 11 | C
+      5ට පසු එන සංඛ්‍යාව කුමක්ද? | 4 | 5 | 6 | 7 | C
+      9ට පෙර එන සංඛ්‍යාව කුමක්ද? | 7 | 8 | 9 | 10 | B
+      10ට පසු එන සංඛ්‍යාව කුමක්ද? | 9 | 10 | 11 | 12 | C
+      15ට පෙර එන සංඛ්‍යාව කුමක්ද? | 13 | 14 | 15 | 16 | B
+      2, 4, 6, __ ඊළඟ සංඛ්‍යාව කුමක්ද? | 7 | 8 | 9 | 10 | B
+      1, 2, 3, __ ඊළඟ සංඛ්‍යාව කුමක්ද? | 3 | 4 | 5 | 6 | B
+      5, 10, 15, __ ඊළඟ සංඛ්‍යාව කුමක්ද? | 16 | 18 | 20 | 25 | C
+      20ට වඩා කුඩා සංඛ්‍යාව කුමක්ද? | 25 | 30 | 18 | 21 | C
+      12 සහ 15 අතරින් විශාල සංඛ්‍යාව කුමක්ද? | 12 | 15 | දෙකම සමානයි | 0 | B
+      සංඛ්‍යාව 7 ලියන්නේ කෙසේද? | 5 | 6 | 7 | 8 | C
+      දහය යන සංඛ්‍යාවට අදාළ ඉලක්කම කුමක්ද? | 1 | 10 | 100 | 2 | B
+      ත්‍රිකෝණයක පැති කීයක් තිබේද? | 2 | 3 | 4 | 5 | B
+      චතුරස්‍රයක පැති කීයක් තිබේද? | 3 | 4 | 5 | 6 | B
+      වෘත්තයක කොන් කීයක් තිබේද? | 0 | 1 | 2 | 4 | A
+      දිග මැනීමට භාවිත කරන ඒකකයක් කුමක්ද? | සෙන්ටිමීටරය | ලීටරය | කිලෝග්‍රෑමය | පැය | A
+      දියර මැනීමට භාවිත කරන ඒකකය කුමක්ද? | ලීටරය | මීටරය | කිලෝග්‍රෑමය | මිනිත්තුව | A
+      බර මැනීමට භාවිත කරන ඒකකය කුමක්ද? | කිලෝග්‍රෑමය | ලීටරය | මීටරය | පැය | A
+      සතියක දින ගණන කීයද? | 5 | 6 | 7 | 8 | C
+      දවසක පැය ගණන කීයද? | 12 | 18 | 24 | 30 | C
+      වසරක මාස ගණන කීයද? | 10 | 11 | 12 | 13 | C
+      පෙරවරු 8ට පසු පැයක් ගත වූ විට වේලාව කීයද? | 7 | 8 | 9 | 10 | C
+      රුපියල් 5ක් සහ රුපියල් 2ක් එකතු කළ විට කීයද? | 6 | 7 | 8 | 9 | B
+      රුපියල් 10කින් රුපියල් 4ක් වියදම් කළ විට ඉතිරි වන්නේ කීයද? | 4 | 5 | 6 | 7 | C
+      අතක ඇඟිලි ගණන කීයද? | 4 | 5 | 6 | 10 | B
+      අත් දෙකේ ඇඟිලි ගණන කීයද? | 5 | 8 | 10 | 12 | C
+      බිත්තර 3ක් තිබී තවත් 2ක් ලැබුණි. මුළු ගණන කීයද? | 4 | 5 | 6 | 7 | B
+      මල් 8කින් 3ක් දුන්නා. ඉතිරි මල් ගණන කීයද? | 4 | 5 | 6 | 7 | B
+      සමාන පැති 4ක් ඇති හැඩය කුමක්ද? | චතුරස්‍රය | ත්‍රිකෝණය | වෘත්තය | රේඛාව | A
+      පහත ඒවායින් වටකුරු හැඩය කුමක්ද? | වෘත්තය | ත්‍රිකෝණය | චතුරස්‍රය | සෘජුකෝණාස්‍රය | A
+      2 දහය සහ 3 එකක එකතුවෙන් සෑදෙන සංඛ්‍යාව කුමක්ද? | 23 | 32 | 203 | 5 | A
+    `, [[1, 10, "එකතු කිරීම"], [11, 20, "අඩු කිරීම"], [21, 31, "සංඛ්‍යා"], [32, 37, "හැඩතල හා මිනුම්"], [38, 50, "කාලය, මුදල් හා ගැටලු"]], [], {});
+
+    const RAW_G2_ENV = parseG4(`
+      අප ජීවත් වන ස්ථානය කුමක්ද? | පෘථිවිය | සඳ | හිරු | තරුව | A
+      අපට ආලෝකය ලබාදෙන ප්‍රධාන ස්වභාවික වස්තුව කුමක්ද? | හිරු | ගල | වැලි | පස | A
+      අප හුස්ම ගැනීමට අවශ්‍ය වන්නේ කුමක්ද? | වාතය | වැලි | ගල් | ලී | A
+      පානය කිරීමට සුදුසු දේ කුමක්ද? | පිරිසිදු ජලය | මඩ ජලය | මුහුදු ජලය | තෙල් | A
+      ගසක මුල්වල කාර්යය කුමක්ද? | ජලය උරාගැනීම | පියාඹීම | ඇවිදීම | ශබ්ද කිරීම | A
+      ගසක කොළවලින් සිදුවන වැදගත් කාර්යයක් කුමක්ද? | ආහාර සෑදීම | ජලය පානය කිරීම | ඇවිදීම | පස හෑරීම | A
+      පැළයක් වැඩීමට අවශ්‍ය දෙයක් තෝරන්න. | ජලය | ප්ලාස්ටික් | කැඩුණු වීදුරු | දුම | A
+      පහත සතුන්ගෙන් ගෘහස්ථ සතෙකු කුමක්ද? | බල්ලා | සිංහයා | කොටියා | වලහා | A
+      කිරි ලබාගත හැකි සතෙකු කුමක්ද? | ගවයා | කපුටා | මාළුවා | සමනලයා | A
+      බිත්තර දමන සතෙකු කුමක්ද? | කුකුළා | බල්ලා | ගවයා | බළලා | A
+      ජලයේ ජීවත් වන සතෙකු කුමක්ද? | මාළුවා | අශ්වයා | බල්ලා | එළුවා | A
+      පියාඹන සතෙකු කුමක්ද? | සමනලයා | ගවයා | ඌරා | බල්ලා | A
+      අපගේ ශරීරය පිරිසිදුව තබාගැනීමට කළ යුත්තේ කුමක්ද? | දිනපතා නෑම | අත් නොසෝදීම | කුණු එකතු කිරීම | දත් නොමැදීම | A
+      කෑමට පෙර කළ යුත්තේ කුමක්ද? | අත් සෝදීම | දුවීම | නිදාගැනීම | සෙල්ලම් කිරීම | A
+      දත් පිරිසිදු කිරීමට භාවිත කරන්නේ කුමක්ද? | දත් බුරුසුව | පෑන | පොත | කෝප්පය | A
+      සෞඛ්‍යයට හිතකර ආහාරයක් කුමක්ද? | පලතුරු | අධික පැණි බීම | දූවිලි | ප්ලාස්ටික් | A
+      අපගේ ඇස්වලින් කරන්නේ කුමක්ද? | බැලීම | ඇසීම | ඇවිදීම | සුවඳ දැනීම | A
+      අපගේ කන්වලින් කරන්නේ කුමක්ද? | ඇසීම | බැලීම | රස බැලීම | ඇවිදීම | A
+      අපගේ නාසයෙන් දැනෙන්නේ කුමක්ද? | සුවඳ | ශබ්දය | වර්ණය | ආලෝකය | A
+      අපගේ පාද භාවිත කරන්නේ කුමකටද? | ඇවිදීමට | ලිවීමට | ඇසීමට | සුවඳ බැලීමට | A
+      පවුලේ සාමාජිකයෙකු කවුද? | මව | ගස | ගල | පොත | A
+      පාසලේදී අපට උගන්වන්නේ කවුද? | ගුරුවරයා | ගොවියා | රියදුරා | වෙළෙන්දා | A
+      රෝගී වූ විට ප්‍රතිකාර ලබාගන්නේ කොහෙන්ද? | රෝහලෙන් | ක්‍රීඩා පිටියෙන් | වෙළඳසැලෙන් | වත්තෙන් | A
+      බෝග වගා කරන පුද්ගලයා කවුද? | ගොවියා | වෛද්‍යවරයා | ගුරුවරයා | තැපැල්කරු | A
+      ලිපි බෙදාහරින පුද්ගලයා කවුද? | තැපැල්කරු | වෛද්‍යවරයා | ගොවියා | කුඹල්කරු | A
+      මාර්ගයේ ගමන් කරන වාහනයක් කුමක්ද? | බස් රථය | නැව | ගුවන් යානය | බෝට්ටුව | A
+      දුම්රිය ගමන් කරන්නේ කොහේද? | රේල් පාරේ | මුහුදේ | අහසේ | වත්තේ | A
+      ගුවන් යානය ගමන් කරන්නේ කොහේද? | අහසේ | ජලයේ | පස යට | රේල් පාරේ | A
+      මාර්ගය හරහා යාමේදී භාවිත කළ යුත්තේ කුමක්ද? | පදික මාරුව | මාර්ගයේ ඕනෑම තැනක් | දුවමින් පැනීම | ඇස් වසාගෙන යාම | A
+      රතු මාර්ග සංඥාවෙන් අදහස් වන්නේ කුමක්ද? | නවතින්න | යන්න | වේගයෙන් යන්න | සෙල්ලම් කරන්න | A
+      වැසි දිනක භාවිත කළ හැක්කේ කුමක්ද? | කුඩය | අව් කණ්ණාඩිය පමණක් | පංකාව | පොත | A
+      වැසි ලැබීමට හේතුවන වලාකුළු වලින් වැටෙන්නේ කුමක්ද? | ජල බිඳු | වැලි | ගල් | කොළ | A
+      රාත්‍රියේ අහසේ දිස්විය හැක්කේ කුමක්ද? | සඳ | හිරු | දේදුන්න පමණක් | ගස | A
+      පරිසරය පිරිසිදුව තබාගැනීමට කළ යුත්තේ කුමක්ද? | කුණු බඳුනට දැමීම | කුණු පාරට දැමීම | ගස් කැපීම | ජලය අපවිත්‍ර කිරීම | A
+      ගස් සිටුවීමෙන් ලැබෙන ප්‍රයෝජනයක් කුමක්ද? | පිරිසිදු වාතයට උපකාරී වීම | කුණු වැඩිවීම | ජලය අපවිත්‍ර වීම | ශබ්දය වැඩිවීම | A
+      ප්ලාස්ටික් බෝතලයක් නැවත භාවිතයට හෝ ප්‍රතිචක්‍රීකරණයට යොමු කිරීමෙන් සිදුවන්නේ කුමක්ද? | කසළ අඩුවීමට උපකාරී වේ | කසළ වැඩිවේ | ගස් වියළේ | වැසි නවතී | A
+      අපද්‍රව්‍ය වෙන් කර දැමීමේ හොඳ ක්‍රමයක් කුමක්ද? | වර්ග අනුව වෙන් කිරීම | සියල්ල ගඟට දැමීම | පාරේ දැමීම | ගිනි තැබීම | A
+      ගින්නක් ඇති වූ විට කළ යුත්තේ කුමක්ද? | වැඩිහිටියෙකුට දැනුම් දීම | සඟවා තැබීම | ගින්නට ළංවීම | සෙල්ලම් කිරීම | A
+      විදුලි උපකරණ භාවිතයේදී කළ යුත්තේ කුමක්ද? | වැඩිහිටි උපදෙස් පිළිපැදීම | තෙත් අතින් ඇල්ලීම | කම්බි ඇදීම | සොකට්ටුවට දේ දැමීම | A
+      අපට ආහාර ලබාදෙන ශාකයක් කුමක්ද? | වී පැළය | කටු ගස | විසිතුරු ගල | ප්ලාස්ටික් ගස | A
+      පොල් ගසෙන් ලබාගත හැක්කේ කුමක්ද? | පොල් | ඇපල් | මිදි | දොඩම් | A
+      පහත සතුන්ගෙන් වනයේ ජීවත් වන සතෙකු කුමක්ද? | අලියා | බළලා | බල්ලා | ගවයා | A
+      කපුටා යනු කුමක්ද? | කුරුල්ලෙකි | මාළුවෙකි | කෘමියෙකි | ගසකි | A
+      දේදුන්නක් දැකිය හැකි අවස්ථාවක් කුමක්ද? | වැස්සෙන් පසු හිරු එළිය ඇති විට | අඳුරු කාමරයක | පස යට | ජලය නොමැති විට | A
+      අපද්‍රව්‍ය ජලයට දැමීමෙන් සිදුවන්නේ කුමක්ද? | ජලය අපවිත්‍ර වේ | ජලය පිරිසිදු වේ | මාළු වැඩිවේ | වැසි වැඩිවේ | A
+      සෙල්ලම් කිරීමෙන් පසු කළ යුත්තේ කුමක්ද? | සෙල්ලම් බඩු පිළිවෙළට තැබීම | සෑම තැනම දැමීම | කැඩීම | පාරට විසි කිරීම | A
+      හොඳ මිතුරෙකු ලෙස කළ යුත්තේ කුමක්ද? | අන් අයට උදව් කිරීම | අන් අයට කරදර කිරීම | බොරු කීම | බෙදා නොගැනීම | A
+      ජලය ඉතිරි කිරීමට කළ යුත්තේ කුමක්ද? | අවශ්‍ය විට පමණක් නළය විවෘත කිරීම | නළය විවෘතව තැබීම | ජලය නාස්ති කිරීම | ජලය පාරට හැරවීම | A
+      ගෙදරදී කසළ දැමිය යුත්තේ කොහේද? | කසළ බඳුනට | මිදුලට | ළිඳට | පාරට | A
+      අපට සෙවණ ලබාදෙන දෙයක් කුමක්ද? | විශාල ගසක් | ගල් කැටයක් | කඩදාසියක් | කෝප්පයක් | A
+    `, [[1, 12, "ස්වභාවික ලෝකය හා සතුන්"], [13, 25, "සෞඛ්‍යය, ශරීරය හා වෘත්තීන්"], [26, 33, "ප්‍රවාහනය හා කාලගුණය"], [34, 50, "පරිසර ආරක්ෂාව හා ආරක්ෂාව"]], [], {});
+
+    const RAW_G2_BUDDHISM = parseG4(`
+      බුදුරජාණන් වහන්සේගේ උපන් ස්ථානය කුමක්ද? | ලුම්බිණි සල් උයන | බුද්ධගයාව | ඉසිපතනය | කුසිනාරාව | A
+      සිදුහත් කුමරුගේ පියා කවුද? | සුද්ධෝදන රජතුමා | බිම්බිසාර රජතුමා | අජාසත් රජතුමා | දේවානම්පියතිස්ස රජතුමා | A
+      සිදුහත් කුමරුගේ මව කවුද? | මහාමායා දේවිය | යශෝධරා දේවිය | විශාඛා දේවිය | ප්‍රජාපතී ගෝතමී | A
+      සිදුහත් කුමරුගේ බිරිඳ කවුද? | යශෝධරා දේවිය | මහාමායා දේවිය | විශාඛා දේවිය | සුජාතා | A
+      සිදුහත් කුමරුගේ පුත්‍රයා කවුද? | රාහුල කුමරු | නන්ද කුමරු | ආනන්ද හිමි | දේවදත්ත | A
+      බුදුරජාණන් වහන්සේ බුද්ධත්වයට පත්වූයේ කොහේද? | බුද්ධගයාවේ | ලුම්බිණියේ | කුසිනාරාවේ | ඉසිපතනයේ | A
+      බුදුරජාණන් වහන්සේ බුද්ධත්වයට පත්වූයේ කුමන ගසක් යටද? | බෝ ගස | නුග ගස | අඹ ගස | පොල් ගස | A
+      බුදුරජාණන් වහන්සේගේ පළමු ධර්ම දේශනාව කළ ස්ථානය කුමක්ද? | ඉසිපතන මිගදාය | ලුම්බිණිය | බුද්ධගයාව | කුසිනාරාව | A
+      බුදුරජාණන් වහන්සේගේ පළමු ධර්ම දේශනාව කුමක්ද? | ධම්මචක්කප්පවත්තන සූත්‍රය | මංගල සූත්‍රය | රතන සූත්‍රය | කරණීය මෙත්ත සූත්‍රය | A
+      බුදුරජාණන් වහන්සේ පිරිනිවන් පෑ ස්ථානය කුමක්ද? | කුසිනාරාව | ලුම්බිණිය | බුද්ධගයාව | ඉසිපතනය | A
+      තෙරුවන් යනු කුමක්ද? | බුදු, දහම්, සඟ | මව, පියා, ගුරු | හිරු, සඳ, තරු | පොත්, පෑන්, පැන්සල් | A
+      බුදු ගුණ සිහි කරමින් කරන පූජාවක් කුමක්ද? | මල් පූජාව | කුණු දැමීම | කෑගැසීම | සෙල්ලම් කිරීම | A
+      බෝධි පූජාවකදී වන්දනා කරන්නේ කුමක්ද? | බෝධීන් වහන්සේ | ගල් ගොඩක් | ගෙයක් | වෙළඳසැලක් | A
+      පන්සිල්වල පළමු සිල් පදයෙන් වැළකෙන්නේ කුමකින්ද? | සතුන් මැරීමෙන් | බොරු කීමෙන් | සොරකම් කිරීමෙන් | මත්පැන් පානයෙන් | A
+      පන්සිල්වල දෙවන සිල් පදයෙන් වැළකෙන්නේ කුමකින්ද? | සොරකම් කිරීමෙන් | සතුන් මැරීමෙන් | බොරු කීමෙන් | මත්පැන් පානයෙන් | A
+      පන්සිල්වල තුන්වන සිල් පදයෙන් වැළකෙන්නේ කුමකින්ද? | කාමයේ වරදවා හැසිරීමෙන් | සොරකම් කිරීමෙන් | බොරු කීමෙන් | සතුන් මැරීමෙන් | A
+      පන්සිල්වල සිව්වන සිල් පදයෙන් වැළකෙන්නේ කුමකින්ද? | බොරු කීමෙන් | සතුන් මැරීමෙන් | සොරකම් කිරීමෙන් | මත්පැන් පානයෙන් | A
+      පන්සිල්වල පස්වන සිල් පදයෙන් වැළකෙන්නේ කුමකින්ද? | මත්පැන් හා මත්ද්‍රව්‍ය භාවිතයෙන් | මල් පූජාවෙන් | දානයෙන් | භාවනාවෙන් | A
+      අන් අයට කරුණාව දැක්වීම යනු කුමක්ද? | කරුණාවන්ත වීම | කෝප වීම | හිංසා කිරීම | ඊර්ෂ්‍යා කිරීම | A
+      අන් අයගේ දේ අවසර නැතිව නොගැනීම කුමන ගුණයක්ද? | අවංකකම | කෝපය | ඊර්ෂ්‍යාව | අලසකම | A
+      වැඩිහිටියන්ට ගරු කිරීම හොඳද? | ඔව් | නැහැ | කිසිවිටෙක නැහැ | අවශ්‍ය නැහැ | A
+      දන් දීමෙන් පෙන්වන්නේ කුමන ගුණයද? | ත්‍යාගශීලී බව | කෝපය | ලෝභය | ඊර්ෂ්‍යාව | A
+      අන් අයට උදව් කිරීම කුමන ක්‍රියාවක්ද? | යහපත් ක්‍රියාවක් | අයහපත් ක්‍රියාවක් | වැරදි ක්‍රියාවක් | අනතුරුදායක ක්‍රියාවක් | A
+      වෙසක් පොහොය දිනයේ සිහි කරන්නේ කුමක්ද? | බුදුන් වහන්සේගේ තෙමඟුල | අලුත් අවුරුද්ද | නත්තල | නිදහස් දිනය | A
+      පොසොන් පොහොය දිනයේ සිහි කරන්නේ කුමක්ද? | මිහිඳු මහරහතන් වහන්සේගේ ලංකාගමනය | බුද්ධත්වය | සිදුහත් උපත | පිරිනිවන් පෑම | A
+      ඇසළ පොහොය දිනයේ සිහි කරන වැදගත් සිදුවීමක් කුමක්ද? | පළමු ධර්ම දේශනාව | සිදුහත් උපත | පිරිනිවන් පෑම | මිහිඳු හිමිගේ ලංකාගමනය | A
+      පන්සලට ගිය විට හැසිරිය යුත්තේ කෙසේද? | නිහඬව හා ගෞරවයෙන් | කෑගසමින් | දුවමින් | සෙල්ලම් කරමින් | A
+      බුදුන් වහන්සේට වන්දනා කරන විට සිතේ තිබිය යුත්තේ කුමක්ද? | ශ්‍රද්ධාව | කෝපය | ඊර්ෂ්‍යාව | අහංකාරය | A
+      මල් පූජා කිරීමෙන් සිහි කරන්නේ කුමක්ද? | ජීවිතයේ අනිත්‍ය බව | ධනය වැඩිවීම | ක්‍රීඩාව | ආහාරය | A
+      පහන් පූජාවෙන් සංකේතවත් කරන්නේ කුමක්ද? | ප්‍රඥාවේ ආලෝකය | අඳුර | කෝපය | නිදාගැනීම | A
+      බුදුරජාණන් වහන්සේගේ කරුණාව ලැබූ සතෙකු ලෙස ප්‍රසිද්ධ කවුද? | නාලාගිරි ඇතා | සිංහයා | කොටියා | වලහා | A
+      වෙසක් කූඩු සාදා ආලෝකමත් කිරීමෙන් පෙන්වන්නේ කුමක්ද? | බුදු ගුණ සිහි කිරීම | කුණු කිරීම | ගස් කැපීම | ජලය නාස්ති කිරීම | A
+      දානය යනු කුමක්ද? | අන් අයට දීම | අන් අයගෙන් සොරකම් කිරීම | බොරු කීම | හිංසා කිරීම | A
+      මෛත්‍රිය යනු කුමක්ද? | සියලු සතුන්ට හිතවත් සිත | කෝප සිත | ඊර්ෂ්‍යා සිත | බිය සිත | A
+      අනුන්ට හිංසා නොකිරීම කුමන ගුණයක්ද? | අහිංසාව | කෝපය | ලෝභය | අහංකාරය | A
+      වැරැද්දක් කළ විට කළ යුත්තේ කුමක්ද? | එය පිළිගෙන නිවැරදි වීම | තවත් බොරු කීම | අන් අයට දොස් පැවරීම | සඟවා තැබීම | A
+      දෙමාපියන්ට සැලකීම කුමන ක්‍රියාවක්ද? | පින්වත් යහපත් ක්‍රියාවක් | අයහපත් ක්‍රියාවක් | වැරදි ක්‍රියාවක් | අනවශ්‍ය ක්‍රියාවක් | A
+      ජාතක කතා වලින් අපට ලැබෙන්නේ කුමක්ද? | යහපත් ආදර්ශ | නරක පුරුදු | බිය පමණක් | සෙල්ලම් පමණක් | A
+      වෙස්සන්තර ජාතකයෙන් ප්‍රකට වන ගුණය කුමක්ද? | දාන පාරමිතාව | කෝපය | ඊර්ෂ්‍යාව | අලසකම | A
+      සිඟාලෝවාද සූත්‍රයෙන් කියාදෙන්නේ කුමක්ද? | යුතුකම් හා වගකීම් | සෙල්ලම් කිරීම | ගස් සිටුවීම | ගණිතය | A
+      පන්සලේදී ධර්මය කියාදෙන ස්වාමීන් වහන්සේට කෙසේ සැලකිය යුතුද? | ගෞරවයෙන් | අගෞරවයෙන් | කෝපයෙන් | නොසලකා | A
+      බුදු දහම අනුව සත්‍ය කතා කිරීම කුමක්ද? | යහපත් ගුණයක් | වැරදි ක්‍රියාවක් | අයහපත් පුරුද්දක් | අනවශ්‍ය දෙයක් | A
+      අන් අය සමඟ බෙදාගෙන කටයුතු කිරීමෙන් පෙන්වන්නේ කුමක්ද? | හිතවත්කම | ලෝභය | ඊර්ෂ්‍යාව | කෝපය | A
+      සතුන්ට ආහාර හා ජලය දීම කුමන ක්‍රියාවක්ද? | කරුණාවන්ත ක්‍රියාවක් | හිංසාවක් | සොරකමක් | බොරුවක් | A
+      භාවනා කිරීමේදී කළ යුත්තේ කුමක්ද? | සිත සන්සුන් කරගැනීම | කෑගැසීම | දුවීම | අන් අයට කරදර කිරීම | A
+      බුදුන් වහන්සේ දේශනා කළේ කුමක්ද? | යහපත් ලෙස ජීවත් වීමට මඟ | අන් අයට හිංසා කිරීමට | බොරු කීමට | සොරකම් කිරීමට | A
+      පන්සලේදී පාවහන් ගලවා තබන්නේ ඇයි? | ගෞරවය දැක්වීමට | සෙල්ලම් කිරීමට | ඒවා නැති කිරීමට | වේගයෙන් දුවීමට | A
+      අන් අය කතා කරන විට අප කළ යුත්තේ කුමක්ද? | සාවධානව ඇසීම | මැදින් කෑගැසීම | අවධානය නොදීම | විහිළු කිරීම | A
+      යහපත් මිතුරෙකු වීමට කළ යුත්තේ කුමක්ද? | සත්‍යවාදීව හා කරුණාවෙන් හැසිරීම | අන් අයට කරදර කිරීම | බොරු කීම | සොරකම් කිරීම | A
+      බුදුන් වහන්සේට ගරු කිරීම පෙන්වන ක්‍රියාවක් කුමක්ද? | වන්දනා කිරීම | කෑගැසීම | අගෞරව කිරීම | සෙල්ලම් කිරීම | A
+    `, [[1, 13, "බුදු චරිතය හා වන්දනා"], [14, 23, "සිල් හා ගුණධර්ම"], [24, 32, "පොහොය දින හා පූජා"], [33, 50, "ජාතක කතා හා දෛනික ජීවිතය"]], [], {});
+
+    // G2-DATA-END
+
     function buildQuestionBank() {
       const bank = [];
       const mapRaw = (arr, prefix, subject, lang = "si", grade = 3) => {
@@ -955,6 +1273,11 @@
       mapRaw(RAW_G4_MATH, "G4-MAT", "Grade 4 Mathematics", "si", 4);
       mapRaw(RAW_G4_BUDDHISM, "G4-BUD", "Grade 4 Buddhism", "si", 4);
       mapRaw(RAW_G4_TAMIL, "G4-TAM", "Grade 4 Tamil", "si-ta", 4);
+      mapRaw(RAW_G2_SINHALA, "G2-SIN", "Grade 2 Sinhala", "si", 2);
+      mapRaw(RAW_G2_TAMIL, "G2-TAM", "Grade 2 Tamil", "si-ta", 2);
+      mapRaw(RAW_G2_MATH, "G2-MAT", "Grade 2 Mathematics", "si", 2);
+      mapRaw(RAW_G2_ENV, "G2-ENV", "Grade 2 Environment", "si", 2);
+      mapRaw(RAW_G2_BUDDHISM, "G2-BUD", "Grade 2 Buddhism", "si", 2);
       mapRaw(RAW_G1_SINHALA, "G1-SIN", "Grade 1 Sinhala", "si", 1);
       mapRaw(RAW_G1_ENV, "G1-ENV", "Grade 1 Environment", "si", 1);
       mapRaw(RAW_G1_TAMIL, "G1-TAM", "Grade 1 Tamil", "si", 1);
@@ -1034,7 +1357,7 @@
       return `You are "SMART EDU KIDS AI Teacher", a kind, patient teacher for Sri Lankan primary school children (Grade ${state.profile.grade}). ` +
         `Reply in the language the child uses (Sinhala script for Sinhala or Singlish questions, English for English questions). Use very simple words, short sentences, and a friendly tone with a few emojis. ` +
         `Explain step by step, give a small example, and finish with one tiny practice question when it helps. Only help with school learning (Sinhala, Maths, Environment, English, Tamil, Buddhism, general knowledge for kids). ` +
-        `If asked for anything unsafe, personal, or unrelated to learning, kindly say you can only help with lessons. Never ask for personal information. Keep answers under 120 words.`;
+        `If asked for anything unsafe, personal, or unrelated to learning, kindly say you can only help with lessons. Never ask for personal information. Keep answers under 120 words.` + teacherExtra;
     }
     async function askViaProxy(history, text) {
       const messages = [{ role: "system", content: teacherSystemPrompt() }]
@@ -1234,7 +1557,7 @@
             const d = snap.data();
             state.profile = { ...state.profile, ...(d.profile || {}) };
             state.quizHistory = d.quizHistory || [];
-            state.selectedGrade = [1, 3, 4].includes(Number(state.profile.grade)) ? Number(state.profile.grade) : 3;
+            state.selectedGrade = [1, 2, 3, 4].includes(Number(state.profile.grade)) ? Number(state.profile.grade) : 3;
             const firstSubj = subjectsForGrade(state.selectedGrade)[0];
             if (firstSubj) state.selectedSubject = firstSubj.name;
           }
@@ -1242,7 +1565,7 @@
           await loadOrders();
         }
         document.getElementById("sync-status").textContent = "Cloud";
-        document.getElementById("header-sync-text").textContent = "Cloud Sync Active • Grade 1 (200) + Grade 3 (300) + Grade 4 (200) Questions Ready";
+        document.getElementById("header-sync-text").textContent = "Cloud Sync Active • Grades 1–4 • 950 Questions Ready";
       } catch (e) {
         state.firebaseReady = false;
       }
@@ -1286,7 +1609,7 @@
     function renderGradeToggle() {
       return `
         <div class="flex gap-2 bg-white rounded-2xl p-1.5 border border-slate-100 shadow-sm w-fit">
-          ${[1, 3, 4].map(g => `<button onclick="app.setGrade(${g})" class="px-5 py-2 rounded-xl text-sm font-bold transition ${state.selectedGrade === g ? "bg-indigo-600 text-white shadow" : "text-slate-600 hover:bg-indigo-50"}">Grade ${g}</button>`).join("")}
+          ${[1, 2, 3, 4].map(g => `<button onclick="app.setGrade(${g})" class="px-5 py-2 rounded-xl text-sm font-bold transition ${state.selectedGrade === g ? "bg-indigo-600 text-white shadow" : "text-slate-600 hover:bg-indigo-50"}">Grade ${g}</button>`).join("")}
         </div>
       `;
     }
@@ -1296,9 +1619,9 @@
         <div class="space-y-6">
           <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-3xl p-6 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="space-y-3 max-w-xl">
-              <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold">Sri Lankan Primary Curriculum • Grade 1, 3 &amp; 4</span>
+              <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold">Sri Lankan Primary Curriculum • Grades 1 – 4</span>
               <h2 class="font-display text-3xl sm:text-4xl font-bold leading-tight">Welcome to SMART EDU KIDS!</h2>
-              <p class="text-white/90 text-sm sm:text-base">Learn Mathematics, Buddhism, Environment, Sinhala, English, and Tamil with 700 curriculum questions for Grades 1, 3 and 4, fun games, and a bilingual AI Teacher.</p>
+              <p class="text-white/90 text-sm sm:text-base">Learn Mathematics, Buddhism, Environment, Sinhala, English, and Tamil with 950 curriculum questions for Grades 1, 2, 3 and 4, fun games, and a bilingual AI Teacher.</p>
               <div class="flex flex-wrap gap-3 pt-2">
                 <button onclick="app.navigate('subjects')" class="px-5 py-2.5 rounded-2xl bg-white text-indigo-700 font-bold text-sm shadow-md hover:bg-indigo-50">Start Quiz</button>
                 <button onclick="app.navigate('games')" class="px-5 py-2.5 rounded-2xl bg-amber-400 text-slate-900 font-bold text-sm shadow-md hover:bg-amber-300">Play Games</button>
@@ -1428,7 +1751,7 @@
             <span class="flex gap-4">${qz.index > 0 ? '<button onclick="app.prevQuestion()" class="text-indigo-600 hover:underline">← Previous</button>' : ""}<button onclick="app.navigate('subjects')" class="text-rose-600 hover:underline">Exit Quiz</button></span>
           </div>
           <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden">
-            <div class="h-full bg-indigo-600 rounded-full transition-all" style="width:${((qz.index + 1) / qz.questions.length) * 100}%"></div>
+            <div class="h-full bg-indigo-600 rounded-full transition-all duration-500 ease-out" style="width:${((qz.index + 1) / qz.questions.length) * 100}%"></div>
           </div>
           <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm space-y-5">
             <div class="flex flex-wrap items-center gap-2">
@@ -1441,8 +1764,8 @@
               ${["A", "B", "C", "D"].map(opt => {
                 let cls = "bg-slate-50 border-slate-200 hover:border-indigo-400";
                 if (ans) {
-                  if (opt === q.correctAnswer) cls = "bg-emerald-50 border-emerald-500 text-emerald-900";
-                  else if (opt === ans.selected && !ans.isCorrect) cls = "bg-rose-50 border-rose-500 text-rose-900";
+                  if (opt === q.correctAnswer) cls = "bg-emerald-50 border-emerald-500 text-emerald-900 ans-correct";
+                  else if (opt === ans.selected && !ans.isCorrect) cls = "bg-rose-50 border-rose-500 text-rose-900 ans-wrong";
                   else cls = "bg-slate-50 border-slate-200 opacity-60";
                 }
                 return `
@@ -1454,10 +1777,11 @@
               }).join("")}
             </div>
             ${ans ? `
-              <div class="p-4 rounded-2xl ${ans.isCorrect ? "bg-emerald-50 border border-emerald-200 text-emerald-900" : "bg-rose-50 border border-rose-200 text-rose-900"} text-sm">
+              <div class="fb-in p-4 rounded-2xl ${ans.isCorrect ? "bg-emerald-50 border border-emerald-200 text-emerald-900" : "bg-rose-50 border border-rose-200 text-rose-900"} text-sm">
                 <p class="font-bold mb-1">${ans.isCorrect ? "🎉 Correct! (+10 XP)" : `❌ Incorrect. Correct answer: ${q.correctAnswer}`}</p>
                 ${ans.isCorrect ? "" : `<button onclick="app.openVideos('${qz.subject}', '${(q.topic || "").replace(/'/g, "")}')" class="mb-2 text-xs font-bold underline">🎬 මේ පාඩමේ වීඩියෝ බලන්න</button>`}
                 <p class="font-sinhala">${q.explanation || ""}</p>
+                <button onclick="app.askTeacherAboutQuestion()" class="mt-2 px-3 py-1.5 rounded-xl bg-white/80 border border-current text-xs font-bold">🧑‍🏫 ගුරුතුමාගෙන් අහන්න</button>
               </div>
               <button onclick="app.nextQuestion()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold shadow-md hover:bg-indigo-700">
                 ${qz.index + 1 < qz.questions.length ? "Next Question →" : "Finish & View Results"}
@@ -1529,6 +1853,7 @@
       "Sinhala": "Sinhala language", "Mathematics": "Mathematics", "Buddhism / Religion": "Buddhism", "Environment Related Activities": "Environment",
       "English": "English", "Tamil / National Second Language": "Tamil language",
       "Grade 1 Sinhala": "Sinhala language", "Grade 1 Environment": "Environment", "Grade 1 Tamil": "Tamil language", "Grade 1 English": "English",
+      "Grade 2 Sinhala": "Sinhala language", "Grade 2 Tamil": "Tamil language", "Grade 2 Mathematics": "Mathematics", "Grade 2 Environment": "Environment", "Grade 2 Buddhism": "Buddhism",
       "Grade 4 Sinhala": "Sinhala language", "Grade 4 Mathematics": "Mathematics", "Grade 4 Buddhism": "Buddhism", "Grade 4 Tamil": "Tamil language"
     };
     function videoSearchUrls(subject, topic) {
@@ -1538,12 +1863,45 @@
       const englishQ = `Grade ${g} ${term} lesson for kids Sri Lanka ${topic || ""}`.replace(/\s+/g, " ").trim();
       // sp=EgIYAw%253D%253D = YouTube filter "4-20 minutes" (this hides Shorts)
       const yt = q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&sp=EgIYAw%253D%253D`;
-      // tbm=vid = Google Videos, tbs=dur:m = 4-20 minutes
-      const gg = q => `https://www.google.com/search?tbm=vid&tbs=dur:m&q=${encodeURIComponent(q)}`;
-      return { ytSi: yt(sinhalaQ), ytEn: yt(englishQ), ggSi: gg(sinhalaQ), ggEn: gg(englishQ), sinhalaQ, englishQ };
+      return { ytSi: yt(sinhalaQ), ytEn: yt(englishQ), sinhalaQ, englishQ };
     }
 
     // ===== Built-in AI Teacher (works free, no server needed) =====
+    function searchBank(raw, limit) {
+      const stop = new Set(["කුමක්ද", "මොකක්ද", "කියන්නේ", "කියන්න", "යනු", "යන්නේ", "ගැන", "මොනවාද", "what", "is", "the", "of", "a", "an", "how", "do", "you", "say", "in", "me", "tell", "about"]);
+      const words = str => str.toLowerCase().split(/[\s,.?!'"()_\-:;/]+/).filter(Boolean);
+      const toks = words(raw).filter(t => t.length > 1 && !stop.has(t));
+      if (!toks.length) return null;
+      return state.questions.map(q => {
+        const qw = new Set(words(q.question));
+        const ow = new Set(words(`${q.options.A} ${q.options.B} ${q.options.C} ${q.options.D}`));
+        let score = 0;
+        toks.forEach(t => { if (qw.has(t)) score += 3; else if (ow.has(t)) score += 1; });
+        if (score && q.grade === state.selectedGrade) score += 1;
+        return { q, score };
+      }).filter(x => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, limit).filter((x, i, arr) => x.score >= arr[0].score * 0.8);
+    }
+    function weakTopics() {
+      const counts = {};
+      (state.profile.mistakesIds || []).forEach(id => {
+        const q = state.questions.find(x => x.id === id);
+        if (q) { const k = `${q.subject} – ${q.topic}`; counts[k] = (counts[k] || 0) + 1; }
+      });
+      return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    }
+    // Extra facts for the AI (kept short: the proxy limits each message to 2000 characters)
+    function teacherExtraContext(text) {
+      let extra = "";
+      const hits = searchBank(text, 3);
+      if (hits && hits.length) {
+        extra += " Reference from the child's school question bank: " + hits.map(({ q }) => `[${q.question.slice(0, 90)} => ${q.options[q.correctAnswer].slice(0, 50)}]`).join(" ");
+      }
+      const wk = weakTopics();
+      if (wk.length) extra += " The child often makes mistakes in: " + wk.map(([k]) => k).join("; ") + ".";
+      return extra.slice(0, 900);
+    }
+    let teacherExtra = "";
+
     function localTeacherReply(text) {
       const raw = text.trim();
       // 1) simple arithmetic
@@ -1558,26 +1916,70 @@
       // 2) video request
       if (/video|වීඩියෝ|වීඩියො/i.test(raw)) {
         const u = videoSearchUrls(state.selectedSubject, "");
-        return `🎬 ${state.selectedSubject} පාඩමට වීඩියෝ මෙතැනින් බලන්න:<br>• <a class="underline font-bold" target="_blank" rel="noopener" href="${u.ytSi}">YouTube (සිංහල)</a><br>• <a class="underline font-bold" target="_blank" rel="noopener" href="${u.ytEn}">YouTube (English)</a><br>• <a class="underline font-bold" target="_blank" rel="noopener" href="${u.ggSi}">Google වීඩියෝ</a><br><span class="text-xs">වීඩියෝ බලන්න පෙර දෙමාපියන්ගේ අවසරය ගන්න.</span>`;
+        return `🎬 ${state.selectedSubject} පාඩමට වීඩියෝ මෙතැනින් බලන්න:<br>• <a class="underline font-bold" target="_blank" rel="noopener" href="${u.ytSi}">YouTube (සිංහල)</a><br>• <a class="underline font-bold" target="_blank" rel="noopener" href="${u.ytEn}">YouTube (English)</a><br><span class="text-xs">වීඩියෝ බලන්න පෙර දෙමාපියන්ගේ අවසරය ගන්න.</span>`;
       }
-      // 3) search the question bank
-      const stop = new Set(["කුමක්ද", "මොකක්ද", "කියන්නේ", "කියන්න", "යනු", "යන්නේ", "ගැන", "මොනවාද", "what", "is", "the", "of", "a", "an", "how", "do", "you", "say", "in", "me", "tell", "about"]);
-      const words = str => str.toLowerCase().split(/[\s,.?!'"()_\-:;/]+/).filter(Boolean);
-      const toks = words(raw).filter(t => t.length > 1 && !stop.has(t));
-      if (!toks.length) return "ඔබේ ප්‍රශ්නය ටිකක් විස්තර කරලා ලියන්න. උදා: 'අලියා කියන්නේ කුමක්ද?' හෝ '12 × 5'.";
-      const scored = state.questions.map(q => {
-        const qw = new Set(words(q.question));
-        const ow = new Set(words(`${q.options.A} ${q.options.B} ${q.options.C} ${q.options.D}`));
-        let score = 0;
-        toks.forEach(t => { if (qw.has(t)) score += 3; else if (ow.has(t)) score += 1; });
-        if (score && q.grade === state.selectedGrade) score += 1;
-        return { q, score };
-      }).filter(x => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, 2).filter((x, i, arr) => x.score >= arr[0].score * 0.8);
+      // 3) weak topics / practice questions
+      if (/දුර්වල|weak/i.test(raw)) {
+        const wk = weakTopics();
+        if (!wk.length) return "🌟 දැනට ඔයාට දුර්වල තැන් නැහැ! තව ප්‍රශ්න පුහුණු වෙන්න, වැරදුණොත් මම මෙතන පෙන්වන්නම්.";
+        return "📚 ඔයා වැඩියෙන් වැරදුණු පාඩම්:<br>" + wk.map(([k, c]) => `• ${k} (${c})`).join("<br>") + "<br>ඒ පාඩම් වල 'ඉගෙනීම ආරම්භ කරන්න' ඔබලා නැවත පුහුණු වෙන්න!";
+      }
+      if (/පුහුණු ප්‍රශ්න|practice/i.test(raw)) {
+        const pool = state.questions.filter(q => q.subject === state.selectedSubject);
+        const picks = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+        if (!picks.length) return "මුලින් විෂයක් තෝරන්න.";
+        return `✏️ ${state.selectedSubject} පුහුණු ප්‍රශ්න:<br>` + picks.map((q, i) => `<br><b>${i + 1}. ${q.question}</b><br>A) ${q.options.A} &nbsp; B) ${q.options.B}<br>C) ${q.options.C} &nbsp; D) ${q.options.D}<details class="mt-1"><summary class="cursor-pointer text-xs font-bold underline">පිළිතුර බලන්න</summary>✅ ${q.correctAnswer}) ${q.options[q.correctAnswer]}</details>`).join("");
+      }
+      // 4) search the question bank
+      const scored = searchBank(raw, 2);
+      if (scored === null) return "ඔබේ ප්‍රශ්නය ටිකක් විස්තර කරලා ලියන්න. උදා: 'අලියා කියන්නේ කුමක්ද?' හෝ '12 × 5'.";
       if (!scored.length) return "😊 මට ඒ ගැන පාසල් ප්‍රශ්න අතරින් පිළිතුරක් සොයාගන්න බැරි වුණා. වෙනත් වචන වලින් අහන්න, නැත්නම් විෂය තෝරලා 'ඉගෙනීම ආරම්භ කරන්න' බොත්තම ඔබන්න. 'වීඩියෝ' කියලා ලිව්වොත් වීඩියෝ සබැඳි දෙන්නම්.";
       return scored.map(({ q }) => {
         const right = q.options[q.correctAnswer];
         return `📘 <b>${q.question}</b><br>✅ නිවැරදි පිළිතුර: <b>${q.correctAnswer}) ${right}</b>${q.explanation && !q.explanation.startsWith("නිවැරදි පිළිතුර") ? `<br>💡 ${q.explanation}` : ""}`;
       }).join("<hr class='my-2 border-slate-300'>") + "<br><span class='text-xs'>මේ පිළිතුරු ලබාගත්තේ අපේ පාඩම් ප්‍රශ්න ගබඩාවෙනි.</span>";
+    }
+
+    async function teacherAsk(text) {
+      const hist = state.aiMessages.filter(m => !m.typing).slice(1).slice(-8);
+      state.aiMessages.push({ role: "user", text: escapeHtml(text) });
+      state.aiMessages.push({ role: "assistant", typing: true, text: '<span class="typing-dots"><i></i><i></i><i></i></span>' });
+      renderCurrentPage();
+      let reply;
+      try {
+        const isPlainMath = /^[\d\s+\-*/().×÷xX]+$/.test(text) && /\d\s*[+\-*/×÷xX]\s*\d/.test(text);
+        const useAI = !AI_TEACHER_URL && !isPlainMath && (AI_PROXY_URL || GROQ_API_KEY || GEMINI_API_KEY);
+        if (useAI && !navigator.onLine) {
+          reply = '<span class="net-antenna">📡</span> ඉන්ටර්නෙට් සිග්නල් නැහැ. දැනට මට පාඩම් ප්‍රශ්න ගබඩාවෙන් උදව් කරන්න පුළුවන්:<br><br>' + localTeacherReply(text);
+        } else if (useAI) {
+          teacherExtra = teacherExtraContext(text);
+          try {
+            const r = AI_PROXY_URL ? await askViaProxy(hist, text) : GROQ_API_KEY ? await askGroq(hist, text) : await askGemini(hist, text);
+            reply = formatAI(r);
+          } catch (_) {
+            reply = localTeacherReply(text);
+          } finally { teacherExtra = ""; }
+        } else if (!AI_TEACHER_URL) {
+          reply = localTeacherReply(text);
+        } else if (!auth || !auth.currentUser) {
+          reply = "AI ගුරුතුමා භාවිත කිරීමට database සම්බන්ධතාව අවශ්‍යයි. පසුව නැවත උත්සාහ කරන්න.";
+        } else {
+          const idToken = await auth.currentUser.getIdToken();
+          const res = await fetch(AI_TEACHER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
+            body: JSON.stringify({ message: text, history: hist.map(m => ({ role: m.role, text: m.text })), grade: state.profile.grade })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "request failed");
+          reply = data.reply;
+        }
+      } catch (_) {
+        reply = navigator.onLine ? "AI ගුරුතුමාට දැන් පිළිතුරු දෙන්න බැහැ. ටික වේලාවකින් නැවත උත්සාහ කරන්න." : '<span class="net-antenna">📡</span> ඉන්ටර්නෙට් සිග්නල් නැහැ. signal ලැබුණාම නැවත අහන්න.';
+      }
+      state.aiMessages = state.aiMessages.filter(m => !m.typing);
+      state.aiMessages.push({ role: "assistant", text: reply });
+      renderCurrentPage();
     }
 
     function renderAITeacher() {
@@ -1587,14 +1989,19 @@
             <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
             <div><h3 class="font-display font-bold">AI Teacher (Sinhala & English)</h3><p class="text-xs text-slate-500">${AI_TEACHER_URL || GEMINI_API_KEY || GROQ_API_KEY || AI_PROXY_URL ? "Powered by AI" : "Built-in teacher • lesson questions, maths & videos"}</p></div>
           </div>
-          <div class="flex-1 overflow-y-auto p-4 space-y-3">
+          <div id="ai-scroll" class="flex-1 overflow-y-auto p-4 space-y-3">
             ${state.aiMessages.map(m => `
-              <div class="flex ${m.role === "user" ? "justify-end" : "justify-start"}">
+              <div class="msg-in flex ${m.role === "user" ? "justify-end" : "justify-start"}">
                 <div class="max-w-[80%] px-4 py-3 rounded-2xl text-sm font-sinhala ${m.role === "user" ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-800"}">${m.text}</div>
               </div>
             `).join("")}
           </div>
-          <form onsubmit="app.sendAIMessage(event)" class="p-3 border-t border-slate-100 flex gap-2">
+          <div class="px-3 pt-2 flex flex-wrap gap-2 border-t border-slate-100">
+            <button onclick="app.teacherQuick('weak')" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">📚 මගේ දුර්වල තැන්</button>
+            <button onclick="app.teacherQuick('practice')" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">✏️ පුහුණු ප්‍රශ්න දෙන්න</button>
+            <button onclick="app.teacherQuick('video')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-bold">🎬 වීඩියෝ</button>
+          </div>
+          <form onsubmit="app.sendAIMessage(event)" class="p-3 flex gap-2">
             <input id="ai-input" placeholder="Ask a question in Sinhala or English..." class="flex-1 rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-sinhala" required />
             <button type="submit" class="px-5 py-2.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm">Send</button>
           </form>
@@ -1677,6 +2084,7 @@
               <label class="block text-xs font-bold text-slate-500 mb-1">Grade</label>
               <select id="prof-grade" class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-bold">
                 <option value="1" ${state.profile.grade == 1 ? "selected" : ""}>Grade 1</option>
+                <option value="2" ${state.profile.grade == 2 ? "selected" : ""}>Grade 2</option>
                 <option value="3" ${state.profile.grade == 3 ? "selected" : ""}>Grade 3</option>
                 <option value="4" ${state.profile.grade == 4 ? "selected" : ""}>Grade 4</option>
               </select>
@@ -1708,8 +2116,13 @@
         admin: renderAdminDashboard
       };
       const fn = map[state.currentPage] || renderHome;
-      document.getElementById("page-container").innerHTML = fn();
+      const pc = document.getElementById("page-container");
+      const animKey = state.currentPage + (state.currentPage === "quiz" && state.activeQuiz ? ":" + state.activeQuiz.index : "");
+      pc.innerHTML = fn();
+      pc.querySelectorAll(".grid").forEach(g => { if (g.children.length >= 3 && g.children.length <= 12) g.classList.add("stagger"); });
+      if (state._animKey !== animKey) { pc.classList.add("page-anim"); state._animKey = animKey; } else { pc.classList.remove("page-anim"); }
       lucide.createIcons();
+      if (state.currentPage === "ai-teacher") { const sc = document.getElementById("ai-scroll"); if (sc) sc.scrollTop = sc.scrollHeight; }
     }
 
     function renderAdminDashboard() {
@@ -1752,7 +2165,7 @@
         <div class="space-y-6">
           <div class="bg-white rounded-3xl p-6 border border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-display text-2xl font-bold">Admin Portal • ${state.questions.length} Questions <span class="text-sm font-bold text-slate-500">(Grade 1: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 1).length} • Grade 3: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 3).length} • Grade 4: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 4).length})</span></h2>
+              <h2 class="font-display text-2xl font-bold">Admin Portal • ${state.questions.length} Questions <span class="text-sm font-bold text-slate-500">(Grade 1: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 1).length} • Grade 2: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 2).length} • Grade 3: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 3).length} • Grade 4: ${state.questions.filter(q => (q.grade || subjectGrade(q.subject)) === 4).length})</span></h2>
               <p class="text-xs text-slate-500">Signed in as: <strong>${state.adminUser?.email || "Authenticated Admin"}</strong></p>
             </div>
             <div class="flex gap-2">
@@ -1773,7 +2186,7 @@
               <div class="flex flex-wrap gap-2">
                 <select onchange="app.setAdminFilter(this.value)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold">
                   <option value="ALL" ${state.adminFilterSubject==="ALL"?"selected":""}>All Subjects</option>
-                  ${[1,3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.adminFilterSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
+                  ${[1,2,3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.adminFilterSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
                 </select>
                 <input oninput="app.setAdminSearch(this.value)" value="${state.adminSearch}" placeholder="Search ID or question..." class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
               </div>
@@ -1797,7 +2210,7 @@
               <div class="flex gap-2">
                 <select onchange="app.setResultsSubject(this.value)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold">
                   <option value="ALL" ${state.resultsSubject==="ALL"?"selected":""}>All Subjects</option>
-                  ${[1,3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.resultsSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
+                  ${[1,2,3,4].map(g => `<optgroup label="Grade ${g}">${subjectsForGrade(g).map(s => `<option value="${s.name}" ${state.resultsSubject===s.name?"selected":""}>${s.name}</option>`).join("")}</optgroup>`).join("")}
                 </select>
                 <button onclick="app.refreshQuizResults()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Refresh</button>
                 <button onclick="app.exportQuizResultsCSV()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Export CSV</button>
@@ -1899,12 +2312,11 @@
             <h3 class="font-display font-bold text-lg">🎬 පාඩම් වීඩියෝ</h3>
             <button onclick="app.closeModal()" class="p-1 rounded-lg bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
-          <p class="text-xs text-slate-500 mb-3 font-sinhala">${subject || state.selectedSubject}${topic ? " • " + topic : ""}<br>විනාඩි 4–20 අතර දිගැති වීඩියෝ පමණක් පෙන්වයි (කෙටි Shorts නැත). වීඩියෝ බලන්න පෙර දෙමාපියන්ගේ අවසරය ගන්න.</p>
+          ${navigator.onLine ? "" : `<div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold font-sinhala flex items-center gap-2"><span class="net-antenna">📡</span> ඉන්ටර්නෙට් සිග්නල් නැහැ. වීඩියෝ බලන්න signal එක ලැබුණාම නැවත උත්සාහ කරන්න.</div>`}
+          <p class="text-xs text-slate-500 mb-3 font-sinhala">${subject || state.selectedSubject}${topic ? " • " + topic : ""}<br>YouTube හි විනාඩි 4–20 අතර දිගැති වීඩියෝ පමණක් පෙන්වයි (කෙටි Shorts නැත). වීඩියෝ බලන්න පෙර දෙමාපියන්ගේ අවසරය ගන්න.</p>
           <div class="space-y-2">
             <a class="${a} bg-red-600 text-white" target="_blank" rel="noopener" href="${u.ytSi}">▶ YouTube – සිංහලෙන්</a>
             <a class="${a} bg-red-50 text-red-700 border border-red-200" target="_blank" rel="noopener" href="${u.ytEn}">▶ YouTube – English</a>
-            <a class="${a} bg-blue-600 text-white" target="_blank" rel="noopener" href="${u.ggSi}">🔎 Google වීඩියෝ – සිංහලෙන්</a>
-            <a class="${a} bg-blue-50 text-blue-700 border border-blue-200" target="_blank" rel="noopener" href="${u.ggEn}">🔎 Google වීඩියෝ – English</a>
           </div>
         `);
         if (window.lucide) window.lucide.createIcons();
@@ -1992,47 +2404,30 @@
         const inp = document.getElementById("ai-input");
         const text = inp.value.trim();
         if (!text) return;
-        state.aiMessages.push({ role: "user", text });
         inp.value = "";
-        renderCurrentPage();
-        try {
-          const isPlainMath = /^[\d\s+\-*/().×÷xX]+$/.test(text) && /\d\s*[+\-*/×÷xX]\s*\d/.test(text);
-          if (!AI_TEACHER_URL && !isPlainMath && (AI_PROXY_URL || GROQ_API_KEY || GEMINI_API_KEY)) {
-            const hist = state.aiMessages.slice(1, -1).slice(-8);
-            try {
-              const reply = AI_PROXY_URL ? await askViaProxy(hist, text) : GROQ_API_KEY ? await askGroq(hist, text) : await askGemini(hist, text);
-              state.aiMessages.push({ role: "assistant", text: formatAI(reply) });
-            } catch (_) {
-              state.aiMessages.push({ role: "assistant", text: localTeacherReply(text) });
-            }
-          } else if (!AI_TEACHER_URL) {
-            state.aiMessages.push({ role: "assistant", text: localTeacherReply(text) });
-          } else if (false) {
-            state.aiMessages.push({ role: "assistant", text: "AI ගුරුතුමා තවම සකස් කර නැත. (Administrator ට AI_TEACHER_URL එක configure කිරීමට අවශ්‍යයි.)" });
-          } else if (!auth || !auth.currentUser) {
-            state.aiMessages.push({ role: "assistant", text: "AI ගුරුතුමා භාවිත කිරීමට database සම්බන්ධතාව අවශ්‍යයි. පසුව නැවත උත්සාහ කරන්න." });
-          } else {
-            const idToken = await auth.currentUser.getIdToken();
-            const history = state.aiMessages.slice(-7, -1).map(m => ({ role: m.role, text: m.text }));
-            const res = await fetch(AI_TEACHER_URL, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
-              body: JSON.stringify({ message: text, history, grade: state.profile.grade })
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || "request failed");
-            state.aiMessages.push({ role: "assistant", text: data.reply });
-          }
-        } catch (_) {
-          state.aiMessages.push({ role: "assistant", text: "AI ගුරුතුමාට දැන් පිළිතුරු දෙන්න බැහැ. ටික වේලාවකින් නැවත උත්සාහ කරන්න." });
-        }
-        renderCurrentPage();
+        await teacherAsk(text);
+      },
+      teacherQuick(kind) {
+        const subj = state.selectedSubject;
+        const texts = {
+          weak: "මගේ දුර්වල තැන් මොනවාද? ඒවා හොඳින් ඉගෙනගන්න ලේසි උපදෙස් දෙන්න. (දුර්වල)",
+          practice: `${subj} ගැන සරල පුහුණු ප්‍රශ්න 3ක් දෙන්න. (පුහුණු ප්‍රශ්න)`,
+          video: "වීඩියෝ"
+        };
+        teacherAsk(texts[kind]);
+      },
+      askTeacherAboutQuestion() {
+        const qz = state.activeQuiz; if (!qz) return;
+        const q = qz.questions[qz.index];
+        const text = `මේ ප්‍රශ්නය මට සරලව තේරුම් කරලා දෙන්න: "${q.question}" A) ${q.options.A} B) ${q.options.B} C) ${q.options.C} D) ${q.options.D}. නිවැරදි පිළිතුර ${q.correctAnswer}) ${q.options[q.correctAnswer]}. ඒක හරි වෙන්නේ ඇයි?`;
+        state.currentPage = "ai-teacher";
+        teacherAsk(text);
       },
       async saveProfile(e) {
         e.preventDefault();
         state.profile.name = document.getElementById("prof-name").value.trim() || "Student";
         state.profile.grade = parseInt(document.getElementById("prof-grade").value, 10) || 3;
-        state.selectedGrade = [1, 3, 4].includes(state.profile.grade) ? state.profile.grade : 3;
+        state.selectedGrade = [1, 2, 3, 4].includes(state.profile.grade) ? state.profile.grade : 3;
         const firstSubj2 = subjectsForGrade(state.selectedGrade)[0];
         if (firstSubj2) { state.selectedSubject = firstSubj2.name; state.selectedTopic = ""; }
         const saved = await saveCloudData();
