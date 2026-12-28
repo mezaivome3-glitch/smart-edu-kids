@@ -1661,6 +1661,9 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
       lastResult: null,
       quizHistory: [],
       quizResults: [],
+      adminTab: "status",
+      appUsers: [],
+      appUsersError: "",
       resultsSubject: "ALL",
       aiMessages: [{ role: "assistant", text: "ආයුබෝවන්! I am your SMART EDU KIDS AI Teacher. පාඩම් ගැන අහන්න (උදා: 'අලියා කියන්නේ කුමක්ද?'), ගණිත ගණනයක් ලියන්න (12 × 5), නැත්නම් 'වීඩියෝ' කියලා ලියන්න. Ask me about your lessons, maths or videos!" }],
       paperOrders: []
@@ -1850,6 +1853,43 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
       b.classList.remove("flex");
     }
 
+    // ===== App usage tracking (shown in Admin > App Status) =====
+    function devicePlatform() {
+      const ua = navigator.userAgent || "";
+      if (/android/i.test(ua)) return "Android";
+      if (/iphone|ipad|ipod/i.test(ua)) return "iPhone/iPad";
+      if (/windows/i.test(ua)) return "Windows";
+      if (/mac os/i.test(ua)) return "Mac";
+      if (/linux/i.test(ua)) return "Linux";
+      return "Other";
+    }
+    function isInstalledApp() {
+      try { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (_) { return false; }
+    }
+    window.addEventListener("appinstalled", () => { state.profile.installed = true; registerAppUser(); });
+    async function registerAppUser() {
+      if (!state.firebaseReady || !db || !state.userId || state.adminUnlocked) return;
+      const pr = state.profile;
+      if (!pr.firstSeen) pr.firstSeen = new Date().toISOString();
+      if (isInstalledApp()) pr.installed = true;
+      try {
+        await setDoc(doc(db, "artifacts", appIdGlobal, "public", "data", "app_users", state.userId), {
+          uid: state.userId, name: pr.name || "Student", grade: pr.grade || 3, avatar: pr.avatar || "",
+          xp: pr.xp || 0, level: levelInfo().level, answered: pr.totalAnswered || 0, correct: pr.totalCorrect || 0,
+          installed: !!pr.installed, platform: devicePlatform(), firstSeen: pr.firstSeen, lastSeen: new Date().toISOString()
+        }, { merge: true });
+      } catch (_) { /* Firestore rules may block this collection; the app still works normally */ }
+    }
+    async function loadAppUsers() {
+      state.appUsersError = "";
+      if (!state.firebaseReady || !db || !state.adminUnlocked) { state.appUsersError = "not-ready"; return; }
+      try {
+        const snap = await getDocs(collection(db, "artifacts", appIdGlobal, "public", "data", "app_users"));
+        const list = []; snap.forEach(d => list.push(d.data()));
+        list.sort((a, b) => (b.lastSeen || "").localeCompare(a.lastSeen || ""));
+        state.appUsers = list;
+      } catch (e) { state.appUsersError = (e && e.code) || "error"; }
+    }
     async function recordActivity(action, details = "") {
       const entry = {
         timestamp: new Date().toISOString(),
@@ -1948,7 +1988,13 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
         if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
-          await signInAnonymously(auth);
+          // Wait for the saved login to be restored, so an admin who is already signed in stays signed in
+          try { if (auth.authStateReady) await auth.authStateReady(); } catch (_) {}
+          if (!auth.currentUser) await signInAnonymously(auth);
+        }
+        if (auth.currentUser && !auth.currentUser.isAnonymous && auth.currentUser.email) {
+          state.adminUser = { uid: auth.currentUser.uid, email: auth.currentUser.email };
+          state.adminUnlocked = true;
         }
         state.userId = auth.currentUser?.uid || null;
         state.firebaseReady = !!state.userId;
@@ -2603,7 +2649,64 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
       if (state.currentPage === "ai-teacher") { const sc = document.getElementById("ai-scroll"); if (sc) sc.scrollTop = sc.scrollHeight; }
     }
 
+    function renderAdminStatus() {
+      const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const u = state.appUsers, now = Date.now(), day = 86400000;
+      const seenWithin = d => u.filter(x => x.lastSeen && now - Date.parse(x.lastSeen) <= d * day).length;
+      const installed = u.filter(x => x.installed).length;
+      const totalAns = u.reduce((a, x) => a + (x.answered || 0), 0);
+      const fmt = iso => { if (!iso) return "-"; const d = new Date(iso); return isNaN(d) ? "-" : d.toLocaleDateString("en-GB") + " " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
+      const byGrade = [1, 2, 3, 4, 6].map(g => ({ g, n: u.filter(x => Number(x.grade) === g).length }));
+      const card = (label, val, color) => `<div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm"><p class="text-xs font-bold text-slate-400">${label}</p><p class="font-display text-3xl font-bold ${color}">${val}</p></div>`;
+      const err = state.appUsersError;
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-2xl font-bold">App Status</h2>
+              <p class="text-xs text-slate-500">Learners who have opened the app. Each device/browser counts as one learner.</p>
+            </div>
+            <button onclick="app.refreshAppUsers()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Refresh</button>
+          </div>
+          ${err ? `<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold font-sinhala">
+            ${err === "permission-denied" ? "දත්ත කියවීමට Firestore Rules වල app_users සඳහා අවසරය නැහැ. පහත විස්තරයේ rules ටික Firebase එකේ Rules වලට එකතු කර Publish කරන්න." : "දත්ත ලබාගත නොහැකි විය (" + esc(err) + "). Refresh ඔබා නැවත උත්සාහ කරන්න."}
+          </div>` : ""}
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            ${card("Total Learners", u.length, "text-indigo-700")}
+            ${card("Active (last 7 days)", seenWithin(7), "text-emerald-600")}
+            ${card("Active today", seenWithin(1), "text-amber-600")}
+            ${card("Installed as App", installed, "text-rose-600")}
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            ${byGrade.map(x => `<div class="bg-white rounded-2xl p-3 border border-slate-100 text-center"><p class="text-[11px] font-bold text-slate-400">Grade ${x.g}</p><p class="font-display text-xl font-bold text-slate-700">${x.n}</p></div>`).join("")}
+            <div class="bg-white rounded-2xl p-3 border border-slate-100 text-center"><p class="text-[11px] font-bold text-slate-400">Questions Answered</p><p class="font-display text-xl font-bold text-slate-700">${totalAns}</p></div>
+          </div>
+          <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm overflow-x-auto">
+            <h3 class="font-display text-lg font-bold mb-3">Learner List (${u.length})</h3>
+            <table class="w-full text-xs text-left">
+              <thead><tr class="text-slate-400 border-b border-slate-100">
+                <th class="py-2 pr-3">Name</th><th class="pr-3">Grade</th><th class="pr-3">Level</th><th class="pr-3">XP</th><th class="pr-3">Answered</th><th class="pr-3">Accuracy</th><th class="pr-3">Device</th><th class="pr-3">App</th><th class="pr-3">First seen</th><th>Last seen</th>
+              </tr></thead>
+              <tbody>
+                ${u.length ? u.map(x => `<tr class="border-b border-slate-50">
+                  <td class="py-2 pr-3 font-bold">${esc(x.name)}</td><td class="pr-3">${esc(x.grade)}</td><td class="pr-3">${esc(x.level)}</td><td class="pr-3">${esc(x.xp)}</td>
+                  <td class="pr-3">${esc(x.answered)}</td><td class="pr-3">${x.answered ? Math.round((x.correct || 0) / x.answered * 100) + "%" : "-"}</td>
+                  <td class="pr-3">${esc(x.platform)}</td><td class="pr-3">${x.installed ? "✅ Installed" : "Browser"}</td><td class="pr-3">${fmt(x.firstSeen)}</td><td>${fmt(x.lastSeen)}</td>
+                </tr>`).join("") : `<tr><td colspan="10" class="py-6 text-center text-slate-400 font-sinhala">තවම දත්ත නැහැ. ළමයින් app එක විවෘත කළ පසු මෙහි පෙනේවි (Refresh ඔබන්න).</td></tr>`}
+              </tbody>
+            </table>
+            <p class="text-[11px] text-slate-400 mt-3 font-sinhala">සටහන: "Installed" යනු Home Screen එකට add කළ (PWA) අය. Play Store download ගණන මෙයින් නොපෙනේ. මෙම ගණන් ගැනීම පටන් ගත් දින සිට පමණයි.</p>
+          </div>
+        </div>`;
+    }
+
     function renderAdminDashboard() {
+      if (!state.adminUnlocked) return renderAdminManage();
+      const tab = (id, label) => `<button onclick="app.setAdminTab('${id}')" class="px-5 py-2 rounded-xl text-sm font-bold transition ${state.adminTab === id ? "bg-indigo-600 text-white shadow" : "bg-white text-slate-600 border border-slate-200"}">${label}</button>`;
+      return `<div class="space-y-6"><div class="flex gap-2">${tab("status", "📊 App Status")}${tab("manage", "🛠 Questions & Results")}</div>${state.adminTab === "status" ? renderAdminStatus() : renderAdminManage()}</div>`;
+    }
+
+    function renderAdminManage() {
       if (!state.adminUnlocked) {
         return `
           <div class="max-w-md mx-auto bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
@@ -2869,6 +2972,7 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
           }));
           const pct = Math.round((correct / total) * 100);
           playSound("finish");
+          setTimeout(registerAppUser, 1500);
           state.lastResult = {
             subject: qz.subject, total, correct, percentage: pct,
             reviewItems, date: new Date().toLocaleDateString()
@@ -2909,6 +3013,8 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
         state.currentPage = "ai-teacher";
         teacherAsk(text);
       },
+      async setAdminTab(t) { state.adminTab = t; renderCurrentPage(); if (t === "status") { await loadAppUsers(); renderCurrentPage(); } },
+      async refreshAppUsers() { await loadAppUsers(); renderCurrentPage(); showToast(state.appUsersError ? "Could not load data." : "Updated.", state.appUsersError ? "error" : "success"); },
       obPick(kind, v) { state._ob[kind] = v; playSound("click"); renderOnboarding(); },
       pickAvatar(id) { state.profile.avatar = id; state.profile.avatarUrl = ""; saveCloudData(); renderCurrentPage(); },
       async finishOnboarding() {
@@ -2921,6 +3027,7 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
         const el = document.getElementById("onboarding"); if (el) el.remove();
         playSound("levelup");
         saveCloudData();
+        registerAppUser();
         state.currentPage = "dashboard";
         renderCurrentPage();
       },
@@ -2932,6 +3039,7 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
         const firstSubj2 = subjectsForGrade(state.selectedGrade)[0];
         if (firstSubj2) { state.selectedSubject = firstSubj2.name; state.selectedTopic = ""; }
         const saved = await saveCloudData();
+        registerAppUser();
         if (saved) showToast("Profile saved to the database.", "success");
         else if (!state.firebaseReady) showToast("Database is not configured. Changes apply to this session only and will be lost on refresh.", "info");
         renderCurrentPage();
@@ -3005,6 +3113,7 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
           await loadCloudQuestionsAndLogs();
           await loadOrders();
           await loadQuizResults();
+          await loadAppUsers();
           await recordActivity("admin_login", cred.user.email);
           showToast("Signed in to Admin Portal", "success");
           renderCurrentPage();
@@ -3213,6 +3322,8 @@ A = 7, B = 12, C = 9 ලෙස ඡන්ද ලැබුණු විට වැ�
       recordActivity("student_session_start", state.profile.name);
       syncHashRoute();
       renderCurrentPage();
+      registerAppUser();
+      if (state.adminUnlocked) { await loadAppUsers(); renderCurrentPage(); }
       // First-time welcome / profile setup
       const pr = state.profile;
       state.profile.gradeXp = pr.gradeXp || (pr.xp > 0 ? { [pr.grade]: pr.xp } : {});
