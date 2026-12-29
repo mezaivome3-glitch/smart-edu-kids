@@ -2760,7 +2760,8 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
           </div>
           ${renderGradeToggle()}
           <p class="text-xs font-sinhala font-bold text-slate-400 -mb-2">👉 වම / දකුණට swipe කරන්න • Swipe to see all subjects</p>
-          <div class="swipe-row">
+          <div class="relative"><button type="button" aria-label="Previous" onclick="app.swipeSubjects(-1)" class="hidden md:flex absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-indigo-600 text-white text-2xl font-bold items-center justify-center shadow-lg hover:bg-indigo-700">‹</button><button type="button" aria-label="Next" onclick="app.swipeSubjects(1)" class="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-indigo-600 text-white text-2xl font-bold items-center justify-center shadow-lg hover:bg-indigo-700">›</button>
+          <div class="swipe-row" id="swipe-row">
             ${subjectsForGrade(state.selectedGrade).map(s => {
               const count = state.questions.filter(q => q.subject === s.name).length;
               return `
@@ -2784,6 +2785,7 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
                 </div>
               `;
             }).join("")}
+          </div>
           </div>
         </div>
       `;
@@ -2888,7 +2890,7 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
         <div class="max-w-3xl mx-auto space-y-4">
           <div class="flex items-center justify-between text-xs font-bold text-slate-500">
             <span>${qz.subject} • Question ${qz.index + 1} / ${qz.questions.length}</span>
-            <span class="flex gap-4">${qz.index > 0 ? '<button onclick="app.prevQuestion()" class="text-indigo-600 hover:underline">← Previous</button>' : ""}<button onclick="app.navigate('subjects')" class="text-rose-600 hover:underline">Exit Quiz</button></span>
+            <span class="flex gap-4">${qz.index > 0 ? '<button onclick="app.prevQuestion()" class="text-indigo-600 hover:underline">← Previous</button>' : ""}<button onclick="app.resetQuiz()" class="text-amber-600 hover:underline">🔄 Reset</button><button onclick="app.exitQuiz()" class="text-rose-600 hover:underline">Exit Quiz</button></span>
           </div>
           <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden">
             <div class="h-full bg-indigo-600 rounded-full transition-all duration-500 ease-out" style="width:${((qz.index + 1) / qz.questions.length) * 100}%"></div>
@@ -3260,7 +3262,8 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
       const fn = map[state.currentPage] || renderHome;
       const pc = document.getElementById("page-container");
       const animKey = state.currentPage + (state.currentPage === "quiz" && state.activeQuiz ? ":" + state.activeQuiz.index : "");
-      pc.innerHTML = fn();
+      const backBar = (state.currentPage === "home" || state.currentPage === "admin") ? "" : `<button onclick="app.back()" class="mb-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-bold shadow-sm hover:bg-slate-50 font-sinhala">← ආපසු • Back</button>`;
+      pc.innerHTML = backBar + fn();
       pc.querySelectorAll(".grid").forEach(g => { if (g.children.length >= 3 && g.children.length <= 12) g.classList.add("stagger"); });
       if (state._animKey !== animKey) { pc.classList.add("page-anim"); state._animKey = animKey; } else { pc.classList.remove("page-anim"); }
       lucide.createIcons();
@@ -3464,15 +3467,47 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
 
     // ... existing ...
 
+    window.addEventListener("popstate", () => {
+      if (state.currentPage === "admin" || location.hash === "#admin-portal") return;
+      if (state.currentPage === "home" && !(state.navStack || []).length) return;
+      window.app.back(true);
+    });
+
+    (function () {
+      let down = false, sx = 0, sl = 0, moved = false, row = null;
+      document.addEventListener("mousedown", e => { row = e.target.closest && e.target.closest("#swipe-row"); if (!row) return; down = true; moved = false; sx = e.pageX; sl = row.scrollLeft; });
+      window.addEventListener("mousemove", e => { if (!down || !row) return; const dx = e.pageX - sx; if (Math.abs(dx) > 5) { moved = true; row.style.scrollSnapType = "none"; row.style.cursor = "grabbing"; } if (moved) row.scrollLeft = sl - dx; });
+      window.addEventListener("mouseup", () => { if (row) { row.style.scrollSnapType = ""; row.style.cursor = ""; } down = false; });
+      document.addEventListener("click", e => { if (moved && e.target.closest && e.target.closest("#swipe-row")) { e.stopPropagation(); e.preventDefault(); } moved = false; }, true);
+    })();
+
+    function saveQuizProgress() {
+      const qz = state.activeQuiz; if (!qz || !qz.key) return;
+      state.profile.quizProgress = state.profile.quizProgress || {};
+      state.profile.quizProgress[qz.key] = { ids: qz.questions.map(q => q.id), index: qz.index, answers: qz.answers, opts: qz.opts, mode: qz.mode, subject: qz.subject };
+    }
     window.app = {
-      navigate(page) {
+      navigate(page, fromBack) {
         playSound("nav");
         if (page === "admin") {
           window.location.hash = "admin-portal";
         }
+        if (!fromBack && page !== state.currentPage) {
+          state.navStack = state.navStack || [];
+          state.navStack.push(state.currentPage);
+          if (state.navStack.length > 30) state.navStack.shift();
+          if (page !== "admin") { try { history.pushState({ sek: 1 }, ""); } catch (_) {} }
+        }
         state.currentPage = page;
         this.toggleSidebar(false);
         renderCurrentPage();
+      },
+      swipeSubjects(dir) { const r = document.getElementById("swipe-row"); if (r) r.scrollBy({ left: dir * 360, behavior: "smooth" }); },
+      back(fromPop) {
+        const st = state.navStack || [];
+        let prev = st.pop() || "home";
+        if (prev === "quiz" && !state.activeQuiz) prev = st.pop() || "home";
+        this.navigate(prev, true);
       },
       handleFooterTap() {
         state.footerTapCount++;
@@ -3523,7 +3558,7 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
       },
       prevQuestion() {
         const qz = state.activeQuiz;
-        if (qz && qz.index > 0) { qz.index--; renderCurrentPage(); }
+        if (qz && qz.index > 0) { qz.index--; saveQuizProgress(); renderCurrentPage(); }
       },
       viewHistory(i) {
         const h = state.quizHistory[i];
@@ -3541,7 +3576,21 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
         }
         if (!pool.length) { showToast("No questions found for this selection.", "info"); return; }
         const shuffled = opts.ordered ? [...pool].slice(0, Math.min(size, pool.length)) : [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(size, pool.length));
-        state.activeQuiz = { subject, mode, questions: shuffled, index: 0, answers: {}, elapsedSeconds: 0 };
+        const key = mode === "mistakes" ? "" : `${mode}|${subject}|${topic}|${opts.ordered ? "all" : size}`;
+        const saved = key && !opts.fresh && state.profile.quizProgress && state.profile.quizProgress[key];
+        if (saved) {
+          const byId = new Map(state.questions.map(q => [q.id, q]));
+          const qs = (saved.ids || []).map(id => byId.get(id)).filter(Boolean);
+          if (qs.length === (saved.ids || []).length && qs.length) {
+            state.activeQuiz = { subject, mode, questions: qs, index: Math.min(saved.index || 0, qs.length - 1), answers: saved.answers || {}, elapsedSeconds: 0, key, opts: { subject, size, topic, ordered: !!opts.ordered } };
+            const done = Object.keys(state.activeQuiz.answers).length;
+            showToast(`කලින් නැවතුණු තැනින් ආරම්භ කළා (${done}/${qs.length}) • මුල සිට කරන්න Reset එබීන්න`, "info");
+            this.navigate("quiz");
+            return;
+          }
+        }
+        state.activeQuiz = { subject, mode, questions: shuffled, index: 0, answers: {}, elapsedSeconds: 0, key, opts: { subject, size, topic, ordered: !!opts.ordered } };
+        saveQuizProgress();
         recordActivity("quiz_started", `${subject} (${mode}, ${shuffled.length} Qs)`);
         this.navigate("quiz");
       },
@@ -3573,13 +3622,24 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
           if (!state.profile.mistakesIds.includes(q.id)) state.profile.mistakesIds.push(q.id);
           playSound("wrong");
         }
+        saveQuizProgress();
         saveCloudData();
         renderCurrentPage();
       },
+      resetQuiz() {
+        const qz = state.activeQuiz; if (!qz) return;
+        if (!confirm("මේ quiz එක මුල සිට නැවත පටන් ගන්නද? ඔබේ පිළිතුරු මැකෙනවා.")) return;
+        if (qz.key && state.profile.quizProgress) delete state.profile.quizProgress[qz.key];
+        const o = Object.assign({}, qz.opts || {}, { fresh: true });
+        state.activeQuiz = null;
+        this.startQuiz(qz.mode, o);
+      },
+      exitQuiz() { saveQuizProgress(); saveCloudData(); showToast("ඔබේ ප්‍රගතිය සුරැකුණා. නැවත ආවම මෙතැන් සිට කරගෙන යන්න පුළුවන්.", "success"); this.navigate("subjects"); },
       nextQuestion() {
         const qz = state.activeQuiz;
         if (qz.index + 1 < qz.questions.length) {
           qz.index++;
+          saveQuizProgress();
           renderCurrentPage();
         } else {
           const total = qz.questions.length;
@@ -3596,6 +3656,7 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
             reviewItems, date: new Date().toLocaleDateString()
           };
           state.quizHistory.unshift(state.lastResult);
+          if (qz.key && state.profile.quizProgress) delete state.profile.quizProgress[qz.key];
           state.activeQuiz = null;
           recordActivity("quiz_submitted", `${qz.subject}: ${correct}/${total} (${pct}%)`);
           saveCloudData();
