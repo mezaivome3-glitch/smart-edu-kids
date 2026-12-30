@@ -1,10 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name="google-site-verification" content="E03NQQdGstK4N3tOQsK_1gFTOUjIbLS8tuoTuwTcAlo" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <style>html,body{overflow-x:hidden;max-width:100vw;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}input,select,textarea{font-size:16px}.swipe-row{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:.25rem .25rem 1rem;scrollbar-width:none;touch-action:pan-x pan-y}.swipe-row::-webkit-scrollbar{display:none}.swipe-row>.swipe-item{flex:0 0 86%;max-width:340px;scroll-snap-align:center}@media(min-width:768px){.swipe-row>.swipe-item{flex-basis:340px}}.feat-slide{position:absolute;inset:0;opacity:0;transform:translateX(30px) scale(.97);transition:all .6s ease;pointer-events:none}.feat-slide.on{opacity:1;transform:none;pointer-events:auto}.feat-emoji{animation:featBob 2.4s ease-in-out infinite}@keyframes featBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}@media(prefers-reduced-motion:reduce){.feat-emoji{animation:none}.feat-slide{transition:none}}</style>
+  <style>html,body{overflow-x:hidden;max-width:100vw;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}input,select,textarea{font-size:16px}.swipe-row{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:.25rem .25rem 1rem;scrollbar-width:none;touch-action:pan-x pan-y}.swipe-row::-webkit-scrollbar{display:none}.swipe-row>.swipe-item{flex:0 0 86%;max-width:340px;scroll-snap-align:center}@media(min-width:768px){.swipe-row>.swipe-item{flex-basis:340px}}.feat-slide{position:absolute;inset:0;opacity:0;transform:translateX(var(--fx,30px)) scale(.97);transition:opacity .2s ease,transform .35s ease;pointer-events:none}.feat-slide.on{opacity:1;transform:none;pointer-events:auto;transition:opacity .35s ease .2s,transform .45s ease .2s}#feat-box{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}.feat-emoji{animation:featBob 2.4s ease-in-out infinite}@keyframes featBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}@media(prefers-reduced-motion:reduce){.feat-emoji{animation:none}.feat-slide{transition:none}}</style>
   <title>SMART EDU KIDS – Sri Lankan Primary Learning Platform</title>
   <meta name="description" content="SMART EDU KIDS – free Sri Lankan primary school practice website for Grades 1 to 4. 950 quiz questions in Sinhala, Tamil, Mathematics, Environment, Buddhism and English with an AI teacher. ශ්‍රී ලංකා ප්‍රාථමික ශිෂ්‍ය ප්‍රශ්න පුහුණුව." />
   <meta name="keywords" content="Sri Lanka grade 1 2 3 4 questions, Sinhala medium quiz, primary school practice, ශ්‍රේණි 1 2 3 4 ප්‍රශ්න, SMART EDU KIDS" />
@@ -2270,6 +2269,7 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
       { id: "games", label: "Educational Games", icon: "gamepad-2" },
       { id: "ai-teacher", label: "AI Teacher", icon: "sparkles" },
       { id: "progress", label: "Progress & Badges", icon: "trophy" },
+      { id: "papers", label: "Past Papers", icon: "files" },
       { id: "orders", label: "Custom Papers", icon: "file-text" },
       { id: "parent", label: "Parent Dashboard", icon: "users" },
       { id: "settings", label: "Profile Settings", icon: "settings" }
@@ -2625,15 +2625,26 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
       }
     }
 
-    // ===== Home feature carousel =====
-    setInterval(() => {
+    // ===== Home feature carousel (auto + swipe left/right) =====
+    let featPause = 0;
+    function featGo(d, user) {
       const box = document.getElementById("feat-box"); if (!box) return;
       const sl = [...box.querySelectorAll(".feat-slide")]; const dots = [...document.querySelectorAll("#feat-dots span")];
       let i = sl.findIndex(x => x.classList.contains("on")); if (i < 0) i = 0;
-      const n = (i + 1) % sl.length;
+      const n = (i + d + sl.length) % sl.length;
+      sl.forEach(x => x.style.setProperty("--fx", (d > 0 ? -30 : 30) + "px"));
+      sl[n].style.setProperty("--fx", (d > 0 ? 30 : -30) + "px");
       sl[i].classList.remove("on"); sl[n].classList.add("on");
-      dots.forEach((d, k) => d.className = "h-2 rounded-full transition-all " + (k === n ? "w-6 bg-indigo-600" : "w-2 bg-slate-300"));
-    }, 3500);
+      dots.forEach((dd, k) => dd.className = "h-2 rounded-full transition-all " + (k === n ? "w-6 bg-indigo-600" : "w-2 bg-slate-300"));
+      if (user) { featPause = Date.now() + 8000; playSound("nav"); }
+    }
+    setInterval(() => { if (Date.now() > featPause) featGo(1); }, 3500);
+    (function () {
+      let x0 = null;
+      const start = e => { const b = e.target.closest && e.target.closest("#feat-box"); x0 = b ? e.clientX : null; };
+      const end = e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) featGo(dx < 0 ? 1 : -1, true); };
+      document.addEventListener("pointerdown", start); document.addEventListener("pointerup", end); document.addEventListener("pointercancel", () => { x0 = null; });
+    })();
 
     // ===== Avatars, per-grade levels =====
     const AVATARS = [
@@ -2747,16 +2758,17 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
 
           <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm overflow-hidden">
             <h3 class="font-display text-lg font-bold text-slate-800 mb-1">✨ What's inside our app • අපේ app එකේ තියෙන දේවල්</h3>
+            <div class="relative"><button type="button" aria-label="Prev" onclick="app.featGo(-1)" class="absolute left-1 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 shadow text-indigo-700 font-bold">‹</button><button type="button" aria-label="Next" onclick="app.featGo(1)" class="absolute right-1 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 shadow text-indigo-700 font-bold">›</button>
             <div id="feat-box" class="relative h-44 sm:h-40">
               ${[
                 ["📚","Quizzes for Grades 1–4 & 6","1–4 සහ 6 ශ්‍රේණි සඳහා ප්‍රශ්න 1,820ක්, පාඩම් අනුව"],
-                ["🧑‍🏫","AI Teacher","ප්‍රශ්න අහන්න, සිංහලෙන් පැහැදිලි කරලා දෙනවා • Ask anything, answered in Sinhala & English"],
+                ["🎓","AI Teacher","ප්‍රශ්න අහන්න, සිංහලෙන් පැහැදිලි කරලා දෙනවා • Ask anything, answered in Sinhala & English"],
                 ["🎬","Lesson Videos","පාඩමට අදාළ YouTube වීඩියෝ • Short videos for every lesson"],
                 ["🎮","Fun Games","සෙල්ලම් කරමින් ඉගෙන ගන්න • Learn while you play"],
                 ["🏆","Levels, XP & Avatars","ලකුණු දිනා Level වැඩි කරගන්න • Earn XP, level up, pick your avatar"],
                 ["📱","Install on your phone","Phone එකට install කරන්න, offline වුණත් වැඩ • Works like a real app"]
               ].map((f,i)=>`<div class="feat-slide ${i===0?"on":""} flex items-center gap-4 bg-gradient-to-r from-indigo-50 to-pink-50 rounded-2xl p-4"><div class="feat-emoji text-6xl shrink-0">${f[0]}</div><div><p class="font-display font-bold text-slate-800">${f[1]}</p><p class="text-sm font-sinhala text-slate-600 mt-1">${f[2]}</p></div></div>`).join("")}
-            </div>
+            </div></div>
             <div id="feat-dots" class="flex justify-center gap-1.5 mt-2">${[0,1,2,3,4,5].map(i=>`<span class="h-2 rounded-full transition-all ${i===0?"w-6 bg-indigo-600":"w-2 bg-slate-300"}"></span>`).join("")}</div>
           </div>
           ${renderGradeToggle()}
@@ -2924,7 +2936,7 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
                 <p class="font-bold mb-1">${ans.isCorrect ? "🎉 Correct! (+10 XP)" : `❌ Incorrect. Correct answer: ${q.correctAnswer}`}</p>
                 ${ans.isCorrect ? "" : `<button onclick="app.openVideos('${qz.subject}', '${(q.topic || "").replace(/'/g, "")}')" class="mb-2 text-xs font-bold underline">🎬 මේ පාඩමේ වීඩියෝ බලන්න</button>`}
                 <p class="font-sinhala">${q.explanation || ""}</p>
-                <button onclick="app.askTeacherAboutQuestion()" class="mt-2 px-3 py-1.5 rounded-xl bg-white/80 border border-current text-xs font-bold">🧑‍🏫 ගුරුතුමාගෙන් අහන්න</button>
+                <button onclick="app.askTeacherAboutQuestion()" class="mt-2 px-3 py-1.5 rounded-xl bg-white/80 border border-current text-xs font-bold">🎓 ගුරුතුමාගෙන් අහන්න</button>
               </div>
               <button onclick="app.nextQuestion()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold shadow-md hover:bg-indigo-700">
                 ${qz.index + 1 < qz.questions.length ? "Next Question →" : "Finish & View Results"}
@@ -3244,6 +3256,51 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
       `;
     }
 
+    // ===== Past Papers (PDFs hosted in the repo: papers/ folder + papers/index.json) =====
+    async function loadPapers() {
+      if (state.papersLoaded) return;
+      state.papersLoaded = true;
+      try {
+        const r = await fetch("papers/index.json?v=" + Date.now(), { cache: "no-store" });
+        state.papers = r.ok ? await r.json() : [];
+      } catch (_) { state.papers = []; }
+      if (state.currentPage === "papers") renderCurrentPage();
+    }
+    function renderPapers() {
+      loadPapers();
+      const all = Array.isArray(state.papers) ? state.papers : [];
+      const g = state.paperGrade || "all", q = (state.paperQ || "").toLowerCase();
+      const grades = [...new Set(all.map(x => String(x.grade)))].sort((a, b) => a - b);
+      const list = all.filter(x => (g === "all" || String(x.grade) === g) && (!q || (x.title + " " + x.subject + " " + x.year).toLowerCase().includes(q)));
+      const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="font-display text-2xl font-bold">📄 Past Papers • පසුගිය විභාග ප්‍රශ්න පත්‍ර</h2>
+            <p class="text-sm font-sinhala text-slate-500">ප්‍රශ්න පත්‍ර මෙතැනින්ම බාගන්න හෝ බලන්න.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center">
+            <button onclick="app.setPaperGrade('all')" class="px-4 py-2 rounded-xl text-sm font-bold ${g === "all" ? "bg-indigo-600 text-white" : "bg-white border border-slate-200 text-slate-600"}">All</button>
+            ${grades.map(x => `<button onclick="app.setPaperGrade('${esc(x)}')" class="px-4 py-2 rounded-xl text-sm font-bold ${g === x ? "bg-indigo-600 text-white" : "bg-white border border-slate-200 text-slate-600"}">Grade ${esc(x)}</button>`).join("")}
+            <input oninput="app.setPaperQ(this.value)" value="${esc(state.paperQ || "")}" placeholder="Search..." class="flex-1 min-w-[160px] px-4 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          ${!state.papersLoaded || (state.papers === undefined) ? `<p class="text-sm text-slate-400">Loading...</p>` :
+            list.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${list.map(x => `
+              <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex items-center gap-4">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white flex items-center justify-center shrink-0 font-bold text-xs">PDF</div>
+                <div class="flex-1 min-w-0">
+                  <p class="font-bold text-slate-800 text-sm truncate">${esc(x.title)}</p>
+                  <p class="text-xs text-slate-500">Grade ${esc(x.grade)} • ${esc(x.subject)}${x.year ? " • " + esc(x.year) : ""}</p>
+                  <div class="flex gap-2 mt-2">
+                    <a href="papers/${encodeURI(x.file)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">👁 බලන්න</a>
+                    <a href="papers/${encodeURI(x.file)}" download class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">⬇ Download</a>
+                  </div>
+                </div>
+              </div>`).join("")}</div>` :
+            `<div class="bg-white rounded-3xl p-8 border border-dashed border-slate-300 text-center font-sinhala text-slate-500">තවම ප්‍රශ්න පත්‍ර එකතු කරලා නැහැ. ඉක්මනින් එනවා! 📄</div>`}
+        </div>`;
+    }
+
     function renderCurrentPage() {
       updateHeaderAndSidebar();
       const map = {
@@ -3255,6 +3312,7 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
         games: renderGames,
         "ai-teacher": renderAITeacher,
         progress: renderProgress,
+        papers: renderPapers,
         orders: renderOrders,
         parent: renderParent,
         settings: renderSettings,
@@ -3503,6 +3561,9 @@ A clean environment makes us ___ . | sick | angry | healthy | sad | C
         this.toggleSidebar(false);
         renderCurrentPage();
       },
+      setPaperGrade(v) { state.paperGrade = v; renderCurrentPage(); },
+      setPaperQ(v) { state.paperQ = v; clearTimeout(state._pq); state._pq = setTimeout(() => { renderCurrentPage(); const i = document.querySelector("#page-container input[placeholder=\"Search...\"]"); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }, 250); },
+      featGo(d) { featGo(d, true); },
       swipeSubjects(dir) { const r = document.getElementById("swipe-row"); if (r) r.scrollBy({ left: dir * 360, behavior: "smooth" }); },
       back(fromPop) {
         const st = state.navStack || [];
