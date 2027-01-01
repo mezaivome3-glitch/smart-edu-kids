@@ -5339,28 +5339,25 @@ She is ___ honest girl. | a | the most | an | some | C
     }
 
     function renderGames() {
+      const card = (icon, title, text, fn, color) => `
+            <div class="card-pop bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-3">
+              <div class="text-4xl">${icon}</div>
+              <h3 class="font-display font-bold text-lg">${title}</h3>
+              <p class="text-xs text-slate-500">${text}</p>
+              <button onclick="eduGames.${fn}()" class="w-full py-2.5 rounded-2xl ${color} text-white text-sm font-bold">▶ සෙල්ලම් කරන්න</button>
+            </div>`;
       return `
         <div class="space-y-6">
-          <h2 class="font-display text-2xl font-bold">Educational Games Hub</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div class="card-pop bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-3">
-              <div class="text-4xl">🔤</div>
-              <h3 class="font-display font-bold text-lg">English – Sinhala Match</h3>
-              <p class="text-xs text-slate-500">Practice Book (පොත), Dog (බල්ලා), Water (වතුර), School (පාසල).</p>
-              <button onclick="app.selectSubjectAndGo('English')" class="w-full py-2.5 rounded-2xl bg-violet-600 text-white text-xs font-bold">Play Now</button>
-            </div>
-            <div class="card-pop bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-3">
-              <div class="text-4xl">🌺</div>
-              <h3 class="font-display font-bold text-lg">Tamil – Sinhala Match</h3>
-              <p class="text-xs text-slate-500 font-tamil">Learn அம்மா, அப்பா, வீடு, பூ, நாய், நீர் with instant feedback.</p>
-              <button onclick="app.selectSubjectAndGo('Tamil / National Second Language')" class="w-full py-2.5 rounded-2xl bg-cyan-600 text-white text-xs font-bold">Play Now</button>
-            </div>
-            <div class="card-pop bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-3">
-              <div class="text-4xl">🔢</div>
-              <h3 class="font-display font-bold text-lg">Number Speed Challenge</h3>
-              <p class="text-xs text-slate-500">Quick Grade 3 addition, subtraction, multiplication, and division.</p>
-              <button onclick="app.selectSubjectAndGo('Mathematics')" class="w-full py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-bold">Play Now</button>
-            </div>
+          <h2 class="font-display text-2xl font-bold">🎮 ගේම් කාමරය</h2>
+          <p class="text-sm text-slate-500">ගණන් ගේම් වල අමාරුකම තෝරාගත් ශ්‍රේණිය අනුව වෙනස් වේ. දැන්: Grade ${state.selectedGrade}</p>
+          <div class="flex flex-wrap gap-2">
+            ${[1, 2, 3, 4, 5, 6, 7].map(g => `<button onclick="app.setGrade(${g})" class="px-4 py-2 rounded-xl text-sm font-bold ${state.selectedGrade === g ? "bg-indigo-600 text-white" : "bg-white border border-slate-200"}">Grade ${g}</button>`).join("")}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${card("🎈", "බැලූන් පුපුරවීම", "හරි උත්තරේ තියෙන බැලූන් එක උඩට යන්න කලින් පුපුරවන්න.", "balloon", "bg-rose-600")}
+            ${card("🐸", "ගෙම්බා පැනීම", "හරි උත්තරේට ගෙම්බා ඉස්සරහට පනී. තත්පර 60කින් එගොඩ වෙන්න.", "frog", "bg-emerald-600")}
+            ${card("🧺", "පලතුරු ඇල්ලීම", "කූඩය ගෙනිහින් පලතුරු අල්ලන්න. බෝම්බ වලින් පරිස්සම්!", "fruit", "bg-amber-600")}
+            ${card("🃏", "මතක කාඩ්", "පින්තූරයයි ඉංග්‍රීසි වචනයයි යුගල හොයන්න.", "memory", "bg-indigo-600")}
           </div>
         </div>
       `;
@@ -5911,6 +5908,223 @@ She is ___ honest girl. | a | the most | an | some | C
       state.profile.quizProgress = state.profile.quizProgress || {};
       state.profile.quizProgress[qz.key] = { ids: qz.questions.map(q => q.id), index: qz.index, answers: qz.answers, opts: qz.opts, mode: qz.mode, subject: qz.subject };
     }
+    // ===== EDU-GAMES-START : real mini games =====
+    (function () {
+      let box = null, timers = [], raf = 0, keyHandler = null;
+      const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+      const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const later = (f, ms) => timers.push(setTimeout(f, ms));
+      const every = (f, ms) => timers.push(setInterval(f, ms));
+      function stop() {
+        timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = [];
+        cancelAnimationFrame(raf);
+        if (keyHandler) { window.removeEventListener("keydown", keyHandler); keyHandler = null; }
+      }
+      const best = {
+        get(k) { try { return Number(localStorage.getItem("sek-game-" + k)) || 0; } catch (e) { return 0; } },
+        set(k, v) { try { localStorage.setItem("sek-game-" + k, String(v)); } catch (e) {} }
+      };
+      let actx = null;
+      function beep(ok) {
+        try {
+          actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.frequency.value = ok ? 880 : 180; g.gain.value = 0.08;
+          o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.12);
+        } catch (e) {}
+      }
+      // grade අනුව ගණනක් හදයි
+      function sum() {
+        const g = state.selectedGrade || 3;
+        const op = g <= 1 ? "+" : g === 2 ? ["+", "−"][R(0, 1)] : ["+", "−", "×"][R(0, 2)];
+        const max = g <= 1 ? 10 : g === 2 ? 20 : g <= 4 ? 50 : 100;
+        let a = R(1, max), b = R(1, max);
+        if (op === "×") { a = R(2, g <= 4 ? 10 : 12); b = R(2, 10); }
+        if (op === "−" && b > a) [a, b] = [b, a];
+        const ans = op === "+" ? a + b : op === "−" ? a - b : a * b;
+        const set = new Set([ans]);
+        while (set.size < 4) { const w = ans + R(-6, 6); if (w >= 0) set.add(w); }
+        return { text: `${a} ${op} ${b} = ?`, ans, opts: mix([...set]) };
+      }
+      function shell(title) {
+        stop();
+        if (!box) { box = document.createElement("div"); box.id = "edu-game"; document.body.appendChild(box); }
+        box.innerHTML = `<div class="eg-top"><button class="eg-x">✖ ආපසු</button><b>${title}</b><span class="eg-info"></span></div><div class="eg-q"></div><div class="eg-stage"></div>`;
+        box.style.display = "flex";
+        box.querySelector(".eg-x").onclick = close;
+        return { q: box.querySelector(".eg-q"), stage: box.querySelector(".eg-stage"), info: box.querySelector(".eg-info") };
+      }
+      function close() { stop(); if (box) box.style.display = "none"; }
+      function over(key, ui, score, again, msg) {
+        stop();
+        const old = best.get(key);
+        if (score > old) best.set(key, score);
+        ui.q.textContent = "";
+        ui.stage.innerHTML = `<div class="eg-over"><div style="font-size:64px">${score > old ? "🏆" : "⭐"}</div><h3>${msg}</h3><p>ලකුණු: <b>${score}</b></p><p>වැඩිම ලකුණු: ${Math.max(score, old)}</p><button>ආයෙ සෙල්ලම් කරමු</button></div>`;
+        ui.stage.querySelector("button").onclick = again;
+      }
+
+      // 1. බැලූන් පුපුරවීම
+      function balloon() {
+        const ui = shell("🎈 බැලූන් පුපුරවීම");
+        let score = 0, lives = 3, cur, balls = [], last = performance.now();
+        const show = () => ui.info.textContent = `⭐ ${score}  ${"❤️".repeat(lives)}`;
+        function round() {
+          balls.forEach(b => b.el.remove()); cur = sum(); ui.q.textContent = cur.text;
+          const h = ui.stage.clientHeight, w = ui.stage.clientWidth;
+          balls = cur.opts.map((v, i) => {
+            const el = document.createElement("button"); el.className = "eg-balloon"; el.textContent = v;
+            el.style.background = ["#ef4444", "#3b82f6", "#22c55e", "#a855f7"][i];
+            el.style.left = (i + 0.5) * w / 4 - 36 + "px";
+            const b = { el, v, y: h - 130 + R(0, 30) };
+            el.style.top = b.y + "px";
+            el.onclick = () => {
+              if (v === cur.ans) { score += 10; beep(true); show(); round(); }
+              else { beep(false); el.remove(); balls = balls.filter(x => x !== b); lose(); }
+            };
+            ui.stage.appendChild(el); return b;
+          });
+        }
+        function lose() { lives--; show(); if (lives <= 0) over("balloon", ui, score, balloon, "ගේම් එක ඉවරයි!"); }
+        function tick(t) {
+          const dt = Math.min(50, t - last) / 1000; last = t;
+          const speed = 40 + score / 4;
+          let missed = false;
+          balls.forEach(b => { b.y -= speed * dt; b.el.style.top = b.y + "px"; if (b.v === cur.ans && b.y < -90) missed = true; });
+          if (missed) { beep(false); lose(); if (lives > 0) round(); }
+          if (lives > 0) raf = requestAnimationFrame(tick);
+        }
+        show(); round(); raf = requestAnimationFrame(tick);
+      }
+
+      // 2. ගෙම්බා පැනීම
+      function frog() {
+        const ui = shell("🐸 ගෙම්බා පැනීම");
+        const goal = 10; let step = 0, time = 60, cur, busy = false;
+        const show = () => ui.info.textContent = `⏱ ${time}  🪷 ${step}/${goal}`;
+        ui.stage.innerHTML = `<div class="eg-pond"><div class="eg-frog">🐸</div><div class="eg-flag">🏁</div></div><div class="eg-pads"></div>`;
+        const f = ui.stage.querySelector(".eg-frog"), pads = ui.stage.querySelector(".eg-pads");
+        function round() {
+          busy = false; cur = sum(); ui.q.textContent = cur.text; pads.innerHTML = "";
+          cur.opts.forEach(v => {
+            const b = document.createElement("button"); b.className = "eg-pad"; b.textContent = v;
+            b.onclick = () => {
+              if (busy) return; busy = true;
+              const ok = v === cur.ans; beep(ok);
+              step = Math.max(0, step + (ok ? 1 : -1));
+              f.style.left = step * 8.4 + "%"; f.classList.remove("eg-jump"); void f.offsetWidth; f.classList.add("eg-jump");
+              b.style.background = ok ? "#16a34a" : "#dc2626"; show();
+              if (step >= goal) later(() => over("frog", ui, time * 10 + 100, frog, "ගෙම්බා එගොඩට ගියා! 🎉"), 600);
+              else later(round, 500);
+            };
+            pads.appendChild(b);
+          });
+        }
+        every(() => { time--; show(); if (time <= 0) over("frog", ui, step * 10, frog, "වෙලාව ඉවරයි!"); }, 1000);
+        show(); round();
+      }
+
+      // 3. පලතුරු ඇල්ලීම
+      function fruit() {
+        const ui = shell("🧺 පලතුරු ඇල්ලීම");
+        ui.q.textContent = "පලතුරු අල්ලන්න, බෝම්බ අල්ලන්න එපා! 💣";
+        ui.stage.innerHTML = `<div class="eg-basket">🧺</div><div class="eg-pad-row"><button>⬅️</button><button>➡️</button></div>`;
+        const bk = ui.stage.querySelector(".eg-basket"), btns = ui.stage.querySelectorAll(".eg-pad-row button");
+        let x = ui.stage.clientWidth / 2, score = 0, lives = 3, items = [], last = performance.now(), gap = 0;
+        const show = () => ui.info.textContent = `⭐ ${score}  ${"❤️".repeat(Math.max(0, lives))}`;
+        const move = nx => { x = Math.max(30, Math.min(ui.stage.clientWidth - 30, nx)); bk.style.left = x - 30 + "px"; };
+        ui.stage.onpointermove = ui.stage.onpointerdown = e => { if (e.target.tagName !== "BUTTON") move(e.clientX - ui.stage.getBoundingClientRect().left); };
+        btns[0].onclick = () => move(x - 60); btns[1].onclick = () => move(x + 60);
+        keyHandler = e => { if (e.key === "ArrowLeft") move(x - 40); if (e.key === "ArrowRight") move(x + 40); };
+        window.addEventListener("keydown", keyHandler);
+        function tick(t) {
+          const dt = Math.min(50, t - last) / 1000; last = t; gap -= dt;
+          const h = ui.stage.clientHeight;
+          if (gap <= 0) {
+            gap = Math.max(0.45, 1.1 - score / 600);
+            const bomb = Math.random() < 0.22, el = document.createElement("div");
+            el.className = "eg-item"; el.textContent = bomb ? "💣" : ["🍎", "🍌", "🥭", "🍇", "🍊", "🍍"][R(0, 5)];
+            const it = { el, bomb, x: R(28, ui.stage.clientWidth - 28), y: -40 };
+            el.style.left = it.x - 20 + "px"; ui.stage.appendChild(el); items.push(it);
+          }
+          items = items.filter(it => {
+            it.y += (130 + score / 3) * dt; it.el.style.top = it.y + "px";
+            if (it.y > h - 125 && it.y < h - 75 && Math.abs(it.x - x) < 40) {
+              if (it.bomb) { lives--; beep(false); } else { score += 10; beep(true); }
+              it.el.remove(); show(); return false;
+            }
+            if (it.y > h) { it.el.remove(); return false; }
+            return true;
+          });
+          if (lives <= 0) over("fruit", ui, score, fruit, "ගේම් එක ඉවරයි!");
+          else raf = requestAnimationFrame(tick);
+        }
+        show(); move(x); raf = requestAnimationFrame(tick);
+      }
+
+      // 4. මතක කාඩ්
+      function memory() {
+        const ui = shell("🃏 මතක කාඩ්");
+        ui.q.textContent = "පින්තූරයයි ඉංග්‍රීසි වචනයයි ගළපන්න";
+        const words = [["🐶","Dog"],["🐱","Cat"],["🐘","Elephant"],["🐟","Fish"],["🐦","Bird"],["🍎","Apple"],["🍌","Banana"],["🌳","Tree"],["🌸","Flower"],["📖","Book"],["🏠","House"],["☀️","Sun"],["🌙","Moon"],["⭐","Star"],["🚗","Car"],["🚌","Bus"]];
+        const pick = mix(words).slice(0, 8);
+        const cards = mix(pick.flatMap((p, i) => [{ i, t: p[0], big: true }, { i, t: p[1] }]));
+        let open = [], done = 0, moves = 0;
+        const show = () => ui.info.textContent = `👆 ${moves}  ✅ ${done}/8`;
+        const grid = document.createElement("div"); grid.className = "eg-grid"; ui.stage.appendChild(grid);
+        cards.forEach(c => {
+          const el = document.createElement("button"); el.className = "eg-card"; el.textContent = "❓";
+          el.onclick = () => {
+            if (open.length === 2 || el.dataset.open) return;
+            el.dataset.open = "1"; el.textContent = c.t; el.classList.add("on"); if (c.big) el.style.fontSize = "34px";
+            open.push({ el, c });
+            if (open.length < 2) return;
+            moves++;
+            const [a, b] = open;
+            if (a.c.i === b.c.i) {
+              beep(true); done++; a.el.classList.add("ok"); b.el.classList.add("ok"); open = [];
+              if (done === 8) later(() => over("memory", ui, Math.max(10, 200 - (moves - 8) * 8), memory, "ඔක්කොම ගැළපුවා! 🎉"), 600);
+            } else {
+              later(() => { open.forEach(o => { delete o.el.dataset.open; o.el.textContent = "❓"; o.el.classList.remove("on"); o.el.style.fontSize = ""; }); open = []; }, 800);
+            }
+            show();
+          };
+          grid.appendChild(el);
+        });
+        show();
+      }
+
+      const css = document.createElement("style");
+      css.textContent = `#edu-game{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;background:linear-gradient(#bae6fd,#e0e7ff);color:#0f172a;touch-action:none;user-select:none}
+#edu-game .eg-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#fff;font-size:15px}
+#edu-game .eg-x{background:#e2e8f0;border-radius:12px;padding:8px 12px;font-weight:700}
+#edu-game .eg-q{text-align:center;font-size:26px;font-weight:800;padding:10px;min-height:56px}
+#edu-game .eg-stage{position:relative;flex:1;overflow:hidden}
+#edu-game .eg-balloon{position:absolute;width:72px;height:88px;border-radius:50%;color:#fff;font-size:24px;font-weight:800;box-shadow:inset -8px -10px 0 rgba(0,0,0,.15)}
+#edu-game .eg-balloon:after{content:"";position:absolute;left:35px;top:88px;width:2px;height:26px;background:#64748b}
+#edu-game .eg-pond{position:relative;margin:10px;height:130px;border-radius:20px;background:#38bdf8}
+#edu-game .eg-frog{position:absolute;left:0;bottom:25px;font-size:48px;transition:left .4s}
+#edu-game .eg-jump{animation:eg-j .4s}
+@keyframes eg-j{50%{transform:translateY(-40px)}}
+#edu-game .eg-flag{position:absolute;right:6px;bottom:25px;font-size:36px}
+#edu-game .eg-pads{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;max-width:420px;margin:auto}
+#edu-game .eg-pad{padding:22px;border-radius:50px;background:#15803d;color:#fff;font-size:28px;font-weight:800}
+#edu-game .eg-basket{position:absolute;bottom:70px;font-size:56px}
+#edu-game .eg-item{position:absolute;font-size:36px;pointer-events:none}
+#edu-game .eg-pad-row{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px}
+#edu-game .eg-pad-row button{font-size:30px;background:#fff;border-radius:16px;padding:8px 28px}
+#edu-game .eg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px;max-width:440px;margin:auto}
+#edu-game .eg-card{height:78px;border-radius:14px;background:#6366f1;color:#fff;font-size:15px;font-weight:800;overflow:hidden}
+#edu-game .eg-card.on{background:#fff;color:#0f172a}
+#edu-game .eg-card.ok{background:#bbf7d0}
+#edu-game .eg-over{text-align:center;padding:30px}
+#edu-game .eg-over h3{font-size:24px;font-weight:800;margin:8px}
+#edu-game .eg-over button{margin-top:16px;background:#f59e0b;border-radius:18px;padding:14px 26px;font-weight:800;font-size:18px}`;
+      document.head.appendChild(css);
+      window.eduGames = { balloon, frog, fruit, memory, close };
+    })();
+    // ===== EDU-GAMES-END =====
+
     window.app = {
       navigate(page, fromBack) {
         playSound("nav");
