@@ -5085,7 +5085,7 @@ She is ___ honest girl. | a | the most | an | some | C
     function renderGradeToggle() {
       return `
         <div id="grade-bar" class="flex gap-2 bg-white rounded-2xl p-1.5 border border-slate-100 shadow-sm max-w-full overflow-x-auto" style="scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab">
-          ${[1, 2, 3, 4, 5, 6, 7].map(g => `<button onclick="app.setGrade(${g})" data-g="${g}" class="shrink-0 whitespace-nowrap px-5 py-2 rounded-xl text-sm font-bold transition ${state.selectedGrade === g ? "bg-indigo-600 text-white shadow" : "text-slate-600 hover:bg-indigo-50"}">Grade ${g}</button>`).join("")}
+          ${visibleGrades().map(g => `<button onclick="app.setGrade(${g})" data-g="${g}" class="shrink-0 whitespace-nowrap px-5 py-2 rounded-xl text-sm font-bold transition ${state.selectedGrade === g ? "bg-indigo-600 text-white shadow" : "text-slate-600 hover:bg-indigo-50"}">Grade ${g}</button>`).join("")}
         </div>
       `;
     }
@@ -5105,6 +5105,7 @@ She is ___ honest girl. | a | the most | an | some | C
     function renderHome() {
       return `
         <div class="space-y-6">
+          ${resumeCard()}
           <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-3xl p-6 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="space-y-3 max-w-xl">
               <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold">Sri Lankan Curriculum • Grades 1 – 7</span>
@@ -5221,6 +5222,7 @@ She is ___ honest girl. | a | the most | an | some | C
     function renderSubjects() {
       return `
         <div class="max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm space-y-5">
+          ${resumeCard()}
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="font-display text-2xl font-bold">Start a Grade ${state.selectedGrade} Quiz</h2>
             ${renderGradeToggle()}
@@ -5351,7 +5353,7 @@ She is ___ honest girl. | a | the most | an | some | C
           <h2 class="font-display text-2xl font-bold">🎮 ගේම් කාමරය</h2>
           <p class="text-sm text-slate-500">ගණන් ගේම් වල අමාරුකම තෝරාගත් ශ්‍රේණිය අනුව වෙනස් වේ. දැන්: Grade ${state.selectedGrade}</p>
           <div class="flex flex-wrap gap-2">
-            ${[1, 2, 3, 4, 5, 6, 7].map(g => `<button onclick="app.setGrade(${g})" class="px-4 py-2 rounded-xl text-sm font-bold ${state.selectedGrade === g ? "bg-indigo-600 text-white" : "bg-white border border-slate-200"}">Grade ${g}</button>`).join("")}
+            ${visibleGrades().map(g => `<button onclick="app.setGrade(${g})" class="px-4 py-2 rounded-xl text-sm font-bold ${state.selectedGrade === g ? "bg-indigo-600 text-white" : "bg-white border border-slate-200"}">Grade ${g}</button>`).join("")}
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${card("🎈", "බැලූන් පුපුරවීම", "හරි උත්තරේ තියෙන බැලූන් එක උඩට යන්න කලින් පුපුරවන්න.", "balloon", "bg-rose-600")}
@@ -5630,7 +5632,7 @@ She is ___ honest girl. | a | the most | an | some | C
     }
     function renderPapers() {
       loadPapers();
-      const all = Array.isArray(state.papers) ? state.papers : [];
+      const all = (Array.isArray(state.papers) ? state.papers : []).filter(x => state.adminUnlocked || Number(x.grade) === Number(state.profile.grade));
       const g = state.paperGrade || "all", q = (state.paperQ || "").toLowerCase();
       const grades = [...new Set(all.map(x => String(x.grade)))].sort((a, b) => a - b);
       const list = all.filter(x => (g === "all" || String(x.grade) === g) && (!q || (x.title + " " + x.subject + " " + x.year).toLowerCase().includes(q)));
@@ -5663,7 +5665,18 @@ She is ___ honest girl. | a | the most | an | some | C
         </div>`;
     }
 
+    function visibleGrades() { return state.adminUnlocked ? [1, 2, 3, 4, 5, 6, 7] : [Number(state.profile.grade) || 3]; }
+    function lockGrade() {
+      if (state.profile.onboarded) { try { const { name, grade, avatar } = state.profile; localStorage.setItem("sek-profile", JSON.stringify({ name, grade, avatar, onboarded: true })); } catch (_) {} }
+      if (state.adminUnlocked) return;
+      const g = Number(state.profile.grade) || 3;
+      state.selectedGrade = g;
+      const list = subjectsForGrade(g);
+      if (list.length && !list.some(s => s.name === state.selectedSubject)) { state.selectedSubject = list[0].name; state.selectedTopic = ""; }
+    }
+
     function renderCurrentPage() {
+      lockGrade();
       updateHeaderAndSidebar();
       const map = {
         home: renderHome,
@@ -5903,10 +5916,34 @@ She is ___ honest girl. | a | the most | an | some | C
       document.addEventListener("click", e => { if (moved && e.target.closest && e.target.closest("#swipe-row")) { e.stopPropagation(); e.preventDefault(); } moved = false; }, true);
     })();
 
+    const QUIZ_STORE = "sek-quiz-progress";
+    function localQuiz() { try { return JSON.parse(localStorage.getItem(QUIZ_STORE)) || {}; } catch (_) { return {}; } }
+    function writeLocalQuiz(all) { try { localStorage.setItem(QUIZ_STORE, JSON.stringify(all)); } catch (_) {} }
+    function savedQuiz(key) {
+      const a = state.profile.quizProgress && state.profile.quizProgress[key], b = localQuiz()[key];
+      return a && b ? ((a.ts || 0) > (b.ts || 0) ? a : b) : (a || b);
+    }
+    function dropQuiz(key) {
+      if (state.profile.quizProgress) delete state.profile.quizProgress[key];
+      const all = localQuiz(); delete all[key]; writeLocalQuiz(all);
+    }
+    function lastUnfinished() {
+      const all = Object.assign({}, state.profile.quizProgress || {}, localQuiz());
+      return Object.keys(all).map(k => savedQuiz(k)).filter(s => s && Object.keys(s.answers || {}).length && (state.adminUnlocked || subjectGrade(s.subject) === Number(state.profile.grade)))
+        .sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
+    }
+    function resumeCard() {
+      const s = lastUnfinished(); if (!s) return "";
+      return `<div class="bg-amber-50 border-2 border-amber-300 rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div><p class="font-bold text-slate-800">📌 නවතපු තැනින් කරගෙන යන්න</p><p class="text-xs text-slate-600">${s.subject} • ${Object.keys(s.answers).length}/${s.ids.length} කරලා</p></div>
+        <button onclick="app.resumeQuiz()" class="px-5 py-2.5 rounded-2xl bg-amber-500 text-white text-sm font-bold">▶ Continue</button></div>`;
+    }
+
     function saveQuizProgress() {
       const qz = state.activeQuiz; if (!qz || !qz.key) return;
       state.profile.quizProgress = state.profile.quizProgress || {};
-      state.profile.quizProgress[qz.key] = { ids: qz.questions.map(q => q.id), index: qz.index, answers: qz.answers, opts: qz.opts, mode: qz.mode, subject: qz.subject };
+      state.profile.quizProgress[qz.key] = { ids: qz.questions.map(q => q.id), index: qz.index, answers: qz.answers, opts: qz.opts, mode: qz.mode, subject: qz.subject, ts: Date.now() };
+      const all = localQuiz(); all[qz.key] = state.profile.quizProgress[qz.key]; writeLocalQuiz(all);
     }
     // ===== EDU-GAMES-START : real mini games =====
     (function () {
@@ -6125,6 +6162,9 @@ She is ___ honest girl. | a | the most | an | some | C
     })();
     // ===== EDU-GAMES-END =====
 
+    // phone එකේ save කරපු නම / grade ආපහු ගන්න
+    try { const p = JSON.parse(localStorage.getItem("sek-profile")); if (p && p.onboarded) { Object.assign(state.profile, p); state.selectedGrade = Number(p.grade) || 3; } } catch (_) {}
+
     window.app = {
       navigate(page, fromBack) {
         playSound("nav");
@@ -6219,7 +6259,7 @@ She is ___ honest girl. | a | the most | an | some | C
         if (!pool.length) { showToast("No questions found for this selection.", "info"); return; }
         const shuffled = opts.ordered ? [...pool].slice(0, Math.min(size, pool.length)) : [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(size, pool.length));
         const key = mode === "mistakes" ? "" : `${mode}|${subject}|${topic}|${opts.ordered ? "all" : size}`;
-        const saved = key && !opts.fresh && state.profile.quizProgress && state.profile.quizProgress[key];
+        const saved = key && !opts.fresh && savedQuiz(key);
         if (saved) {
           const byId = new Map(state.questions.map(q => [q.id, q]));
           const qs = (saved.ids || []).map(id => byId.get(id)).filter(Boolean);
@@ -6235,6 +6275,10 @@ She is ___ honest girl. | a | the most | an | some | C
         saveQuizProgress();
         recordActivity("quiz_started", `${subject} (${mode}, ${shuffled.length} Qs)`);
         this.navigate("quiz");
+      },
+      resumeQuiz() {
+        const s = lastUnfinished(); if (!s) return;
+        this.startQuiz(s.mode, Object.assign({}, s.opts, { subject: s.subject }));
       },
       answerQuestion(opt) {
         const qz = state.activeQuiz;
@@ -6271,7 +6315,7 @@ She is ___ honest girl. | a | the most | an | some | C
       resetQuiz() {
         const qz = state.activeQuiz; if (!qz) return;
         if (!confirm("මේ quiz එක මුල සිට නැවත පටන් ගන්නද? ඔබේ පිළිතුරු මැකෙනවා.")) return;
-        if (qz.key && state.profile.quizProgress) delete state.profile.quizProgress[qz.key];
+        if (qz.key) dropQuiz(qz.key);
         const o = Object.assign({}, qz.opts || {}, { fresh: true });
         state.activeQuiz = null;
         this.startQuiz(qz.mode, o);
@@ -6298,7 +6342,7 @@ She is ___ honest girl. | a | the most | an | some | C
             reviewItems, date: new Date().toLocaleDateString()
           };
           state.quizHistory.unshift(state.lastResult);
-          if (qz.key && state.profile.quizProgress) delete state.profile.quizProgress[qz.key];
+          if (qz.key) dropQuiz(qz.key);
           state.activeQuiz = null;
           recordActivity("quiz_submitted", `${qz.subject}: ${correct}/${total} (${pct}%)`);
           saveCloudData();
@@ -6331,7 +6375,7 @@ She is ___ honest girl. | a | the most | an | some | C
         const qz = state.activeQuiz; if (!qz) return;
         const q = qz.questions[qz.index];
         const text = `මේ ප්‍රශ්නය මට සරලව තේරුම් කරලා දෙන්න: "${q.question}" A) ${q.options.A} B) ${q.options.B} C) ${q.options.C} D) ${q.options.D}. නිවැරදි පිළිතුර ${q.correctAnswer}) ${q.options[q.correctAnswer]}. ඒක හරි වෙන්නේ ඇයි?`;
-        state.currentPage = "ai-teacher";
+        this.navigate("ai-teacher");
         teacherAsk(text);
       },
       async setAdminTab(t) { state.adminTab = t; renderCurrentPage(); if (t === "status") { await loadAppUsers(); renderCurrentPage(); } },
